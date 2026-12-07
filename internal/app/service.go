@@ -94,6 +94,14 @@ func (a *AppService) ScanVolumeDiagnostics(volumeID string, mountPoint string) d
 	return p.ScanVolume(ctx, volumeID, mountPoint)
 }
 
+// RequestGracefulClose requests normal WM_CLOSE closure for explicitly selected,
+// identity-validated interactive GUI applications.
+func (a *AppService) RequestGracefulClose(targets []diagnostics.CloseTarget) []diagnostics.CloseResult {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	return diagnostics.RequestGracefulClose(ctx, targets, 5*time.Second)
+}
+
 // UnlockWithPassphrase unlocks an eligible locked data volume using a user-entered passphrase.
 func (a *AppService) UnlockWithPassphrase(volumeID string, secret string) volume.OperationResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

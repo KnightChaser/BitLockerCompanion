@@ -21,6 +21,93 @@ export enum CloseEligibility {
 };
 
 /**
+ * CloseOutcome classifies the result of a graceful close request for one target.
+ */
+export enum CloseOutcome {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    OutcomeExited = "exited",
+    OutcomeStillRunning = "still_running",
+    OutcomeManualCloseRequired = "manual_close_required",
+    OutcomeIdentityChanged = "identity_changed",
+    OutcomeAccessDenied = "access_denied",
+    OutcomeUnsupported = "unsupported",
+    OutcomeTimedOut = "timed_out",
+    OutcomeCancelled = "cancelled",
+};
+
+/**
+ * CloseResult reports the per-target outcome of a graceful close batch.
+ */
+export class CloseResult {
+    "pid": number;
+    "imageName": string;
+    "outcome": CloseOutcome;
+    "message": string;
+
+    /** Creates a new CloseResult instance. */
+    constructor($$source: Partial<CloseResult> = {}) {
+        if (!("pid" in $$source)) {
+            this["pid"] = 0;
+        }
+        if (!("imageName" in $$source)) {
+            this["imageName"] = "";
+        }
+        if (!("outcome" in $$source)) {
+            this["outcome"] = CloseOutcome.$zero;
+        }
+        if (!("message" in $$source)) {
+            this["message"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CloseResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CloseResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new CloseResult($$parsedSource as Partial<CloseResult>);
+    }
+}
+
+/**
+ * CloseTarget identifies a specific process instance (PID + CreationTime) for graceful closure.
+ */
+export class CloseTarget {
+    "pid": number;
+    "creationTime": string;
+    "imageName": string;
+
+    /** Creates a new CloseTarget instance. */
+    constructor($$source: Partial<CloseTarget> = {}) {
+        if (!("pid" in $$source)) {
+            this["pid"] = 0;
+        }
+        if (!("creationTime" in $$source)) {
+            this["creationTime"] = "";
+        }
+        if (!("imageName" in $$source)) {
+            this["imageName"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CloseTarget instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CloseTarget {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new CloseTarget($$parsedSource as Partial<CloseTarget>);
+    }
+}
+
+/**
  * DiagnosticReport is the structured, read-only diagnostic output for a volume.
  */
 export class DiagnosticReport {

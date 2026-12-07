@@ -149,3 +149,14 @@
   - Updated `frontend/src/api/client.ts`, `frontend/src/components/LockFailureDialog.tsx`, `frontend/src/App.tsx`, and regenerated `frontend/src/bindings/`.
 - **Tests:** `go test -v ./internal/app/... ./internal/volume/... ./internal/tray/... ./internal/lifecycle/...` passed; `npm test` (4/4) and `npm run build` passed; `go build -tags production` passed.
 - **Next Task:** Incremental Task 06 — Selected-app graceful closure.
+
+## Incremental Task 06 — Selected-app graceful closure (2026-12-07)
+- **Status:** COMPLETE
+- **Decisions:**
+  - Implemented conservative `ClassifyCloseEligibility` and `RequestGracefulClose` (`user32.dll` `EnumWindows` + `PostMessageW(WM_CLOSE)` + `WaitForSingleObject`) in `internal/diagnostics/close_windows.go`, revalidating `PID + CreationTime` and session before posting `WM_CLOSE`. Never uses `TerminateProcess` or `RmShutdown`.
+  - Exposed `RequestGracefulClose` on `AppService` (audited by `TestAppServiceMethodAllowlist`) and updated `LockFailureDialog.tsx` with per-owner checkboxes (none selected by default), confirmation view, and per-process outcome display.
+- **Changes:**
+  - Created `internal/diagnostics/close_windows.go`, `close_test.go`; updated `native_scanner_windows.go`, `internal/app/service.go`, `internal/app/security_audit_test.go`.
+  - Updated `frontend/src/api/client.ts`, `frontend/src/components/LockFailureDialog.tsx`, `frontend/src/App.tsx`, and regenerated `frontend/src/bindings/`.
+- **Tests:** `go test -v ./internal/diagnostics/...` passed (9/9, including `TestClassifyCloseEligibility` and `TestRequestGracefulCloseIdentityMismatchAndHeadless`); `npm test` (4/4) and `npm run build` passed; `go build -tags production` passed.
+- **Next Task:** Incremental Task 07 — Native Windows toast notifications.

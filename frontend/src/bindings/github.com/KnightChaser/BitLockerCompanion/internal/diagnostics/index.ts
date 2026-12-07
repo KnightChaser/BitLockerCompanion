@@ -3,6 +3,9 @@
 
 export {
     CloseEligibility,
+    CloseOutcome,
+    CloseResult,
+    CloseTarget,
     DiagnosticReport,
     EvidenceKind,
     HandleEvidence,

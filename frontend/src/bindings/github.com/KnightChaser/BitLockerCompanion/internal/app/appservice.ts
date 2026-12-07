@@ -74,11 +74,21 @@ export function RefreshVolumes(): $CancellablePromise<volume$0.VolumeSnapshot[]>
 }
 
 /**
+ * RequestGracefulClose requests normal WM_CLOSE closure for explicitly selected,
+ * identity-validated interactive GUI applications.
+ */
+export function RequestGracefulClose(targets: diagnostics$0.CloseTarget[]): $CancellablePromise<diagnostics$0.CloseResult[]> {
+    return $Call.ByID(2560839913, targets).then(($result: any) => {
+        return $$createType5($result);
+    });
+}
+
+/**
  * ScanVolumeDiagnostics runs a bounded read-only diagnostic scan for the given volume.
  */
 export function ScanVolumeDiagnostics(volumeID: string, mountPoint: string): $CancellablePromise<diagnostics$0.DiagnosticReport> {
     return $Call.ByID(4049567884, volumeID, mountPoint).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType6($result);
     });
 }
 
@@ -112,4 +122,6 @@ const $$createType0 = volume$0.OperationResult.createFrom;
 const $$createType1 = $models.Preferences.createFrom;
 const $$createType2 = volume$0.VolumeSnapshot.createFrom;
 const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = diagnostics$0.DiagnosticReport.createFrom;
+const $$createType4 = diagnostics$0.CloseResult.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = diagnostics$0.DiagnosticReport.createFrom;

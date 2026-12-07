@@ -191,6 +191,7 @@ func ScanVolumeNative(ctx context.Context, volumeID string, mountPoint string) D
 		}
 
 		imgName, imgPathPtr, ctime := queryProcessMetadata(pid)
+		elig, reason := ClassifyCloseEligibility(pid, imgName, len(findVisibleTopLevelWindows(pid)) > 0, isSameSession(pid), pid == uint32(myPID))
 		evList := make([]HandleEvidence, 0, len(ownerEv))
 		for _, ev := range ownerEv {
 			evList = append(evList, *ev)
@@ -204,7 +205,8 @@ func ScanVolumeNative(ctx context.Context, volumeID string, mountPoint string) D
 			CreationTime:     ctime,
 			ImageName:        imgName,
 			ImagePath:        imgPathPtr,
-			CloseEligibility: CloseUnknown,
+			CloseEligibility: elig,
+			CloseReason:      reason,
 			Evidence:         evList,
 		})
 		if len(report.Owners) >= maxNativeOwners {

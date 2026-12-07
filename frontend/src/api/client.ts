@@ -1,6 +1,10 @@
 import * as AppService from '../bindings/github.com/KnightChaser/BitLockerCompanion/internal/app/appservice'
 import type { Preferences } from '../bindings/github.com/KnightChaser/BitLockerCompanion/internal/app/models'
-import type { DiagnosticReport } from '../bindings/github.com/KnightChaser/BitLockerCompanion/internal/diagnostics/models'
+import type {
+  CloseResult,
+  CloseTarget,
+  DiagnosticReport,
+} from '../bindings/github.com/KnightChaser/BitLockerCompanion/internal/diagnostics/models'
 import type {
   OperationResult,
   VolumeSnapshot,
@@ -13,6 +17,7 @@ export interface VolumeClient {
   forceLockVolume(volumeID: string, consentToken: string): Promise<OperationResult>
   cancelForceLock(volumeID: string): Promise<void>
   scanVolumeDiagnostics(volumeID: string, mountPoint: string): Promise<DiagnosticReport>
+  requestGracefulClose(targets: CloseTarget[]): Promise<CloseResult[]>
   unlockWithPassphrase(volumeID: string, secret: string): Promise<OperationResult>
   unlockWithRecoveryPassword(volumeID: string, secret: string): Promise<OperationResult>
   getPreferences(): Promise<Preferences>
@@ -27,6 +32,7 @@ export const wailsVolumeClient: VolumeClient = {
   cancelForceLock: (volumeID) => AppService.CancelForceLock(volumeID),
   scanVolumeDiagnostics: (volumeID, mountPoint) =>
     AppService.ScanVolumeDiagnostics(volumeID, mountPoint),
+  requestGracefulClose: (targets) => AppService.RequestGracefulClose(targets),
   unlockWithPassphrase: (volumeID, secret) => AppService.UnlockWithPassphrase(volumeID, secret),
   unlockWithRecoveryPassword: (volumeID, secret) =>
     AppService.UnlockWithRecoveryPassword(volumeID, secret),

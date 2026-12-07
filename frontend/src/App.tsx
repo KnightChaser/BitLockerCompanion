@@ -18,7 +18,11 @@ import {
 } from '@fluentui/react-components'
 import { ArrowClockwiseRegular, DismissRegular } from '@fluentui/react-icons'
 import { Events } from '@wailsio/runtime'
-import type { DiagnosticReport } from './bindings/github.com/KnightChaser/BitLockerCompanion/internal/diagnostics/models'
+import type {
+  CloseResult,
+  CloseTarget,
+  DiagnosticReport,
+} from './bindings/github.com/KnightChaser/BitLockerCompanion/internal/diagnostics/models'
 import type {
   BlockingProcess,
   OperationResult,
@@ -84,6 +88,8 @@ export default function App() {
   } | null>(null)
   const [diagReport, setDiagReport] = useState<DiagnosticReport | null>(null)
   const [diagScanning, setDiagScanning] = useState(false)
+  const [closeResults, setCloseResults] = useState<CloseResult[]>([])
+  const [closingApps, setClosingApps] = useState(false)
   const scanGenRef = useRef(0)
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system')
   const [systemDark, setSystemDark] = useState(() =>
@@ -186,10 +192,24 @@ export default function App() {
     }
   }, [])
 
+  const handleCloseSelected = async (targets: CloseTarget[]) => {
+    setClosingApps(true)
+    try {
+      const results = await wailsVolumeClient.requestGracefulClose(targets)
+      setCloseResults(results ?? [])
+      if (lockFailure) {
+        await runDiagnostics(lockFailure.volume)
+      }
+    } finally {
+      setClosingApps(false)
+    }
+  }
+
   const handleLock = async (volumeID: string) => {
     setPendingVolumeID(volumeID)
     setActionError(null)
     setBlockingProcesses([])
+    setCloseResults([])
     try {
       const res = await wailsVolumeClient.lockVolume(volumeID)
       if (res.category !== 'success' && res.category !== 'already_in_target_state') {
@@ -411,12 +431,15 @@ export default function App() {
           volume={lockFailure?.volume ?? null}
           result={lockFailure?.result ?? null}
           report={diagReport}
+          closeResults={closeResults}
           scanning={diagScanning}
+          closingApps={closingApps}
           submitting={lockFailure !== null && pendingVolumeID === lockFailure.volume.volumeId}
           onCancel={() => {
             scanGenRef.current++
             setDiagScanning(false)
             setDiagReport(null)
+            setCloseResults([])
             if (lockFailure) {
               void wailsVolumeClient.cancelForceLock(lockFailure.volume.volumeId)
             }
@@ -427,6 +450,7 @@ export default function App() {
               void runDiagnostics(lockFailure.volume)
             }
           }}
+          onCloseSelected={(targets) => void handleCloseSelected(targets)}
           onRetry={(id) => void handleLock(id)}
           onForceLock={(id, token) => void handleForceLock(id, token)}
         />

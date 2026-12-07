@@ -116,3 +116,13 @@
   - Created `frontend/src/components/LockFailureDialog.tsx`; updated `frontend/src/api/client.ts`, `frontend/src/App.tsx`, and regenerated `frontend/src/bindings/`.
 - **Tests:** `go test -v ./internal/volume/... ./internal/app/... ./internal/tray/... ./internal/lifecycle/...` passed (all tests, including 3 new Force Lock tests); `npm test` (4/4) and `npm run build` passed; `go build -tags production` passed.
 - **Next Task:** Incremental Task 03 — Diagnostic interface and supported baseline.
+
+## Incremental Task 03 — Diagnostic interface and supported baseline (2026-12-07)
+- **Status:** COMPLETE
+- **Decisions:**
+  - Defined typed `diagnostics.Provider`, `DiagnosticReport`, `ProcessOwner`, `HandleEvidence`, and `UnavailableProvider` in `internal/diagnostics/types.go`.
+  - Implemented boundary-safe `ResolveVolumeAliases` / `PathBelongsToVolume` (`volume_map_windows.go`), `QueryRestartManagerFiles` with directory rejection (`restart_manager_windows.go`), and `BaselineProvider` (`baseline_windows.go`, labeling EXE/module matches strictly as `candidate` with `ScanStatus: partial`).
+- **Changes:**
+  - Created `internal/diagnostics/types.go`, `volume_map_windows.go`, `restart_manager_windows.go`, `baseline_windows.go`, `diagnostics_test.go`.
+- **Tests:** `go test -v ./internal/diagnostics/...` passed (4/4); `go build -tags production` passed.
+- **Next Task:** Incremental Task 04 — Optional native file/directory handle scanner.

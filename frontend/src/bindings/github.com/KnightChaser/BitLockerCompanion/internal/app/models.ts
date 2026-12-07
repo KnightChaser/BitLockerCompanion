@@ -14,11 +14,6 @@ export class Preferences {
      */
     "theme": string;
 
-    /**
-     * default true
-     */
-    "showNotifications"?: boolean | null;
-
     /** Creates a new Preferences instance. */
     constructor($$source: Partial<Preferences> = {}) {
         if (!("theme" in $$source)) {

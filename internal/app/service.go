@@ -10,21 +10,18 @@ import (
 	"time"
 
 	"github.com/KnightChaser/BitLockerCompanion/internal/diagnostics"
-	"github.com/KnightChaser/BitLockerCompanion/internal/notify"
 	"github.com/KnightChaser/BitLockerCompanion/internal/volume"
 )
 
 // Preferences holds non-secret UI preferences.
 type Preferences struct {
-	Theme             string `json:"theme"`                       // "system", "light", "dark"
-	ShowNotifications *bool  `json:"showNotifications,omitempty"` // default true
+	Theme string `json:"theme"` // "system", "light", "dark"
 }
 
 // AppService exposes the narrow, allowlisted Wails v3 bindings to the frontend.
 type AppService struct {
 	svc      *volume.Service
 	diag     diagnostics.Provider
-	notifier *notify.Service
 	mu       sync.RWMutex
 	prefs    Preferences
 	prefPath string
@@ -36,37 +33,21 @@ func NewAppService(svc *volume.Service) *AppService {
 	return newAppServiceWithPath(svc, p)
 }
 
-// NewAppServiceWithDiagnostics creates an AppService with a configured diagnostic provider and notifier.
-func NewAppServiceWithDiagnostics(svc *volume.Service, diag diagnostics.Provider, notifier ...*notify.Service) *AppService {
+// NewAppServiceWithDiagnostics creates an AppService with a configured diagnostic provider.
+func NewAppServiceWithDiagnostics(svc *volume.Service, diag diagnostics.Provider) *AppService {
 	a := NewAppService(svc)
 	a.diag = diag
-	if len(notifier) > 0 && notifier[0] != nil {
-		a.notifier = notifier[0]
-		a.syncNotifierPref()
-	}
 	return a
 }
 
 func newAppServiceWithPath(svc *volume.Service, prefPath string) *AppService {
 	a := &AppService{
 		svc:      svc,
-		notifier: notify.NewService(nil),
 		prefs:    Preferences{Theme: "system"},
 		prefPath: prefPath,
 	}
 	a.loadPreferences()
 	return a
-}
-
-func (a *AppService) syncNotifierPref() {
-	if a.notifier == nil {
-		return
-	}
-	enabled := true
-	if a.prefs.ShowNotifications != nil {
-		enabled = *a.prefs.ShowNotifications
-	}
-	a.notifier.SetEnabled(enabled)
 }
 
 // ListVolumes returns the current local volume snapshots.
@@ -87,18 +68,14 @@ func (a *AppService) RefreshVolumes() ([]volume.VolumeSnapshot, error) {
 func (a *AppService) LockVolume(volumeID string) volume.OperationResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	res := a.svc.LockVolume(ctx, volumeID)
-	a.notifier.NotifyVerifiedTransition(res)
-	return res
+	return a.svc.LockVolume(ctx, volumeID)
 }
 
 // ForceLockVolume executes a one-shot forced dismount after explicit user confirmation.
 func (a *AppService) ForceLockVolume(volumeID string, consentToken string) volume.OperationResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	res := a.svc.ForceLockVolume(ctx, volumeID, consentToken)
-	a.notifier.NotifyVerifiedTransition(res)
-	return res
+	return a.svc.ForceLockVolume(ctx, volumeID, consentToken)
 }
 
 // CancelForceLock discards any pending Force Lock consent token for volumeID.
@@ -129,18 +106,14 @@ func (a *AppService) RequestGracefulClose(targets []diagnostics.CloseTarget) []d
 func (a *AppService) UnlockWithPassphrase(volumeID string, secret string) volume.OperationResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	res := a.svc.UnlockWithPassphrase(ctx, volumeID, secret)
-	a.notifier.NotifyVerifiedTransition(res)
-	return res
+	return a.svc.UnlockWithPassphrase(ctx, volumeID, secret)
 }
 
 // UnlockWithRecoveryPassword unlocks an eligible locked data volume using a 48-digit recovery password.
 func (a *AppService) UnlockWithRecoveryPassword(volumeID string, secret string) volume.OperationResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	res := a.svc.UnlockWithRecoveryPassword(ctx, volumeID, secret)
-	a.notifier.NotifyVerifiedTransition(res)
-	return res
+	return a.svc.UnlockWithRecoveryPassword(ctx, volumeID, secret)
 }
 
 // GetPreferences returns the current non-secret UI preferences.
@@ -162,7 +135,6 @@ func (a *AppService) SetPreferences(p Preferences) error {
 	a.prefs = p
 	prefPath := a.prefPath
 	a.mu.Unlock()
-	a.syncNotifierPref()
 
 	if prefPath == "" {
 		return nil

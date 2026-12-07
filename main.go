@@ -12,7 +12,6 @@ import (
 	"github.com/KnightChaser/BitLockerCompanion/internal/app"
 	"github.com/KnightChaser/BitLockerCompanion/internal/diagnostics"
 	"github.com/KnightChaser/BitLockerCompanion/internal/lifecycle"
-	"github.com/KnightChaser/BitLockerCompanion/internal/notify"
 	"github.com/KnightChaser/BitLockerCompanion/internal/tray"
 	"github.com/KnightChaser/BitLockerCompanion/internal/volume"
 	"github.com/KnightChaser/BitLockerCompanion/internal/wmi"
@@ -50,7 +49,6 @@ func main() {
 	appSvc := app.NewAppServiceWithDiagnostics(
 		volSvc,
 		diagnostics.IsolatedNativeProvider{Fallback: diagnostics.BaselineProvider{}},
-		notify.NewService(notify.WindowsTrayNotifier{}),
 	)
 
 	wailsApp := application.New(application.Options{

@@ -177,3 +177,7 @@
 - **Tests:** `go test -v ./...` passed across all 7 Go packages (`internal/app`, `internal/diagnostics`, `internal/lifecycle`, `internal/notify`, `internal/tray`, `internal/volume`, `internal/wmi`); `npm test` (4/4) and `npm run build` passed.
 - **Release Build:** `build/BitLockerCompanion.exe` (`-tags production -ldflags "-s -w -H windowsgui"`), `requireAdministrator` manifest verified (`True`), `SHA256`: `D29325F59591590D5DF8BC0AAE6428AE23A7450DAEFB7540DAF74C4ACD654429`.
 - **Unverified / Pending Human Execution:** Live disposable-VHDX Lock/Force-Lock/Unlock, interactive GUI/tray/notification visual check, and disconnected-network WebView2 packet capture.
+
+## Notification Removal (2026-12-08)
+- Removed `internal/notify/` and all notification wiring from `internal/app/service.go`, `main.go`, `frontend/src/bindings/`, and `README.md` because Windows 11 restricts native toast/notification delivery from elevated (`requireAdministrator`) processes without a separate unelevated host.
+- Rebuilt `build/BitLockerCompanion.exe` (`SHA256`: `74AA5F5CA6075C7C67BC6781B638B08AB2216B93346DCF666572C35EE15B9E5A`); all remaining Go and frontend tests pass.

@@ -8,7 +8,6 @@ An offline-only Windows 11 x64 desktop utility for discovering, inspecting, lock
 - **Volume Lock Diagnostics:** On lock failure, runs an isolated headless native handle scanner (`--diag-scan`, `NtQuerySystemInformation(SystemExtendedHandleInformation)` + `GetFinalPathNameByHandleW`) with automatic fallback to a documented baseline scanner, reporting observed file/directory handles, PIDs, and coverage status.
 - **Graceful App Closure:** Allows selecting eligible interactive GUI applications and requesting normal `WM_CLOSE` closure after `PID + CreationTime` revalidation (headless/CLI processes are marked manual closure required; never uses `TerminateProcess` or `RmShutdown`).
 - **Explicit One-Shot Force Lock:** Provides a separately confirmed, one-shot `ForceDismount=true` option after a failed normal lock on eligible data volumes.
-- **Windows Transition Notifications:** Emits deduplicated, credential-free Windows Notification Center notifications (`Shell_NotifyIconW` `NIF_INFO`) on verified lock/unlock transitions.
 
 ## Prerequisites
 - **OS:** Windows 11 x64
@@ -41,7 +40,7 @@ go build -tags production -ldflags "-s -w -H windowsgui" -o build/BitLockerCompa
 
 ## Release Artifact
 - **Executable:** `build/BitLockerCompanion.exe` (unsigned; Windows SmartScreen may display an unrecognized-app warning)
-- **SHA-256:** `D29325F59591590D5DF8BC0AAE6428AE23A7450DAEFB7540DAF74C4ACD654429`
+- **SHA-256:** `74AA5F5CA6075C7C67BC6781B638B08AB2216B93346DCF666572C35EE15B9E5A`
 
 ## Usage & Limitations
 - **Read-Only OS Volume:** The running OS volume is always read-only.

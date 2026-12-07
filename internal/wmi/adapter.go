@@ -17,18 +17,11 @@ import (
 	"github.com/go-ole/go-ole/oleutil"
 )
 
-type listReq struct {
-	resp chan listResp
-}
-
-type listResp struct {
-	vols []volume.VolumeSnapshot
-	err  error
-}
+type workerTask func()
 
 // Adapter implements volume.VolumeProvider using a dedicated, serialized COM/WMI worker thread.
 type Adapter struct {
-	reqs      chan listReq
+	tasks     chan workerTask
 	done      chan struct{}
 	closeOnce sync.Once
 }
@@ -36,32 +29,79 @@ type Adapter struct {
 // NewAdapter starts the dedicated COM/WMI worker goroutine and returns an Adapter.
 func NewAdapter() *Adapter {
 	a := &Adapter{
-		reqs: make(chan listReq, 8),
-		done: make(chan struct{}),
+		tasks: make(chan workerTask, 8),
+		done:  make(chan struct{}),
 	}
 	go a.worker()
 	return a
 }
 
+func (a *Adapter) runOnWorker(ctx context.Context, fn func()) error {
+	done := make(chan struct{})
+	task := func() {
+		defer close(done)
+		fn()
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-a.done:
+		return errors.New("wmi adapter is closed")
+	case a.tasks <- task:
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-a.done:
+		return errors.New("wmi adapter closed during request")
+	case <-done:
+		return nil
+	}
+}
+
 // ListVolumes enumerates local drive-letter volumes and read-only BitLocker state.
 func (a *Adapter) ListVolumes(ctx context.Context) ([]volume.VolumeSnapshot, error) {
-	req := listReq{resp: make(chan listResp, 1)}
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case <-a.done:
-		return nil, errors.New("wmi adapter is closed")
-	case a.reqs <- req:
+	var vols []volume.VolumeSnapshot
+	var err error
+	if werr := a.runOnWorker(ctx, func() {
+		vols, err = enumerateLocalVolumes()
+	}); werr != nil {
+		return nil, werr
 	}
+	return vols, err
+}
 
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case <-a.done:
-		return nil, errors.New("wmi adapter closed during request")
-	case r := <-req.resp:
-		return r.vols, r.err
+// LockVolume invokes Win32_EncryptableVolume.Lock with ForceDismount=false.
+func (a *Adapter) LockVolume(ctx context.Context, volumeID string) volume.ProviderCallResult {
+	var res volume.ProviderCallResult
+	if err := a.runOnWorker(ctx, func() {
+		res = execEncryptableMutation(volumeID, "Lock", map[string]interface{}{"ForceDismount": false})
+	}); err != nil {
+		return volume.ProviderCallResult{Err: err}
 	}
+	return res
+}
+
+// UnlockWithPassphrase invokes Win32_EncryptableVolume.UnlockWithPassphrase.
+func (a *Adapter) UnlockWithPassphrase(ctx context.Context, volumeID string, passphrase string) volume.ProviderCallResult {
+	var res volume.ProviderCallResult
+	if err := a.runOnWorker(ctx, func() {
+		res = execEncryptableMutation(volumeID, "UnlockWithPassphrase", map[string]interface{}{"Passphrase": passphrase})
+	}); err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	return res
+}
+
+// UnlockWithNumericalPassword invokes Win32_EncryptableVolume.UnlockWithNumericalPassword.
+func (a *Adapter) UnlockWithNumericalPassword(ctx context.Context, volumeID string, recoveryPassword string) volume.ProviderCallResult {
+	var res volume.ProviderCallResult
+	if err := a.runOnWorker(ctx, func() {
+		res = execEncryptableMutation(volumeID, "UnlockWithNumericalPassword", map[string]interface{}{"NumericalPassword": recoveryPassword})
+	}); err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	return res
 }
 
 // Close shuts down the dedicated COM worker goroutine.
@@ -83,9 +123,8 @@ func (a *Adapter) worker() {
 		select {
 		case <-a.done:
 			return
-		case req := <-a.reqs:
-			vols, err := enumerateLocalVolumes()
-			req.resp <- listResp{vols: vols, err: err}
+		case task := <-a.tasks:
+			task()
 		}
 	}
 }
@@ -303,6 +342,88 @@ func populateEncryptableVolume(snap *volume.VolumeSnapshot, obj *ole.IDispatch) 
 			snap.AutoUnlockEnabled = &b
 		}
 	}
+}
+
+func execEncryptableMutation(volumeID, method string, params map[string]interface{}) volume.ProviderCallResult {
+	unknown, err := oleutil.CreateObject("WbemScripting.SWbemLocator")
+	if err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	defer unknown.Release()
+
+	locator, err := unknown.QueryInterface(ole.IID_IDispatch)
+	if err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	defer locator.Release()
+
+	blVar, err := oleutil.CallMethod(locator, "ConnectServer", ".", `ROOT\CIMV2\Security\MicrosoftVolumeEncryption`)
+	if err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	blSvc := blVar.ToIDispatch()
+	defer blVar.Clear()
+
+	evVar, err := oleutil.CallMethod(blSvc, "ExecQuery", "SELECT DeviceID FROM Win32_EncryptableVolume")
+	if err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	defer evVar.Clear()
+
+	var target *ole.IDispatch
+	_ = forEachSWbemObject(evVar.ToIDispatch(), func(obj *ole.IDispatch) {
+		if target != nil {
+			return
+		}
+		if devID, ok := getStringProp(obj, "DeviceID"); ok && devID == volumeID {
+			obj.AddRef()
+			target = obj
+		}
+	})
+	if target == nil {
+		return volume.ProviderCallResult{Err: errors.New("encryptable volume not found")}
+	}
+	defer target.Release()
+
+	methodsVar, err := oleutil.GetProperty(target, "Methods_")
+	if err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	defer methodsVar.Clear()
+
+	methodVar, err := oleutil.CallMethod(methodsVar.ToIDispatch(), "Item", method)
+	if err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	defer methodVar.Clear()
+
+	inParamsVar, err := oleutil.GetProperty(methodVar.ToIDispatch(), "InParameters")
+	if err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	defer inParamsVar.Clear()
+
+	spawnVar, err := oleutil.CallMethod(inParamsVar.ToIDispatch(), "SpawnInstance_")
+	if err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	defer spawnVar.Clear()
+	inInst := spawnVar.ToIDispatch()
+
+	for k, v := range params {
+		if _, err := oleutil.PutProperty(inInst, k, v); err != nil {
+			return volume.ProviderCallResult{Err: err}
+		}
+	}
+
+	outVar, err := oleutil.CallMethod(target, "ExecMethod_", method, inInst)
+	if err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	defer outVar.Clear()
+
+	rc, _ := getUint32Prop(outVar.ToIDispatch(), "ReturnValue")
+	return volume.ProviderCallResult{ReturnCode: rc}
 }
 
 func execWMIMethod(obj *ole.IDispatch, method string, snap *volume.VolumeSnapshot) (*ole.VARIANT, bool) {

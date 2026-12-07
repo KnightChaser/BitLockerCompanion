@@ -9,6 +9,8 @@ export interface VolumeClient {
   listVolumes(): Promise<VolumeSnapshot[]>
   refreshVolumes(): Promise<VolumeSnapshot[]>
   lockVolume(volumeID: string): Promise<OperationResult>
+  forceLockVolume(volumeID: string, consentToken: string): Promise<OperationResult>
+  cancelForceLock(volumeID: string): Promise<void>
   unlockWithPassphrase(volumeID: string, secret: string): Promise<OperationResult>
   unlockWithRecoveryPassword(volumeID: string, secret: string): Promise<OperationResult>
   getPreferences(): Promise<Preferences>
@@ -19,6 +21,8 @@ export const wailsVolumeClient: VolumeClient = {
   listVolumes: () => AppService.ListVolumes(),
   refreshVolumes: () => AppService.RefreshVolumes(),
   lockVolume: (volumeID) => AppService.LockVolume(volumeID),
+  forceLockVolume: (volumeID, consentToken) => AppService.ForceLockVolume(volumeID, consentToken),
+  cancelForceLock: (volumeID) => AppService.CancelForceLock(volumeID),
   unlockWithPassphrase: (volumeID, secret) => AppService.UnlockWithPassphrase(volumeID, secret),
   unlockWithRecoveryPassword: (volumeID, secret) =>
     AppService.UnlockWithRecoveryPassword(volumeID, secret),

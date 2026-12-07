@@ -19,11 +19,27 @@ import * as volume$0 from "../volume/models.js";
 import * as $models from "./models.js";
 
 /**
+ * CancelForceLock discards any pending Force Lock consent token for volumeID.
+ */
+export function CancelForceLock(volumeID: string): $CancellablePromise<void> {
+    return $Call.ByID(3011184863, volumeID);
+}
+
+/**
+ * ForceLockVolume executes a one-shot forced dismount after explicit user confirmation.
+ */
+export function ForceLockVolume(volumeID: string, consentToken: string): $CancellablePromise<volume$0.OperationResult> {
+    return $Call.ByID(2365779327, volumeID, consentToken).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
+/**
  * GetPreferences returns the current non-secret UI preferences.
  */
 export function GetPreferences(): $CancellablePromise<$models.Preferences> {
     return $Call.ByID(2529663593).then(($result: any) => {
-        return $$createType0($result);
+        return $$createType1($result);
     });
 }
 
@@ -32,7 +48,7 @@ export function GetPreferences(): $CancellablePromise<$models.Preferences> {
  */
 export function ListVolumes(): $CancellablePromise<volume$0.VolumeSnapshot[]> {
     return $Call.ByID(766201398).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
@@ -41,7 +57,7 @@ export function ListVolumes(): $CancellablePromise<volume$0.VolumeSnapshot[]> {
  */
 export function LockVolume(volumeID: string): $CancellablePromise<volume$0.OperationResult> {
     return $Call.ByID(1115167690, volumeID).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType0($result);
     });
 }
 
@@ -50,7 +66,7 @@ export function LockVolume(volumeID: string): $CancellablePromise<volume$0.Opera
  */
 export function RefreshVolumes(): $CancellablePromise<volume$0.VolumeSnapshot[]> {
     return $Call.ByID(316180357).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
@@ -66,7 +82,7 @@ export function SetPreferences(p: $models.Preferences): $CancellablePromise<void
  */
 export function UnlockWithPassphrase(volumeID: string, secret: string): $CancellablePromise<volume$0.OperationResult> {
     return $Call.ByID(3126551095, volumeID, secret).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType0($result);
     });
 }
 
@@ -75,12 +91,12 @@ export function UnlockWithPassphrase(volumeID: string, secret: string): $Cancell
  */
 export function UnlockWithRecoveryPassword(volumeID: string, secret: string): $CancellablePromise<volume$0.OperationResult> {
     return $Call.ByID(123068053, volumeID, secret).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType0($result);
     });
 }
 
 // Private type creation functions
-const $$createType0 = $models.Preferences.createFrom;
-const $$createType1 = volume$0.VolumeSnapshot.createFrom;
-const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = volume$0.OperationResult.createFrom;
+const $$createType0 = volume$0.OperationResult.createFrom;
+const $$createType1 = $models.Preferences.createFrom;
+const $$createType2 = volume$0.VolumeSnapshot.createFrom;
+const $$createType3 = $Create.Array($$createType2);

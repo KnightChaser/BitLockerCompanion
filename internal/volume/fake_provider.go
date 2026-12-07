@@ -12,6 +12,7 @@ type FakeProvider struct {
 	err       error
 
 	OnLock                      func(ctx context.Context, volumeID string) ProviderCallResult
+	OnForceLock                 func(ctx context.Context, volumeID string) ProviderCallResult
 	OnUnlockWithPassphrase      func(ctx context.Context, volumeID, passphrase string) ProviderCallResult
 	OnUnlockWithNumericalPass   func(ctx context.Context, volumeID, recoveryPassword string) ProviderCallResult
 }
@@ -52,6 +53,14 @@ func (f *FakeProvider) ListVolumes(ctx context.Context) ([]VolumeSnapshot, error
 func (f *FakeProvider) LockVolume(ctx context.Context, volumeID string) ProviderCallResult {
 	if f.OnLock != nil {
 		return f.OnLock(ctx, volumeID)
+	}
+	return ProviderCallResult{}
+}
+
+// ForceLockVolume invokes the configured OnForceLock hook or returns success.
+func (f *FakeProvider) ForceLockVolume(ctx context.Context, volumeID string) ProviderCallResult {
+	if f.OnForceLock != nil {
+		return f.OnForceLock(ctx, volumeID)
 	}
 	return ProviderCallResult{}
 }

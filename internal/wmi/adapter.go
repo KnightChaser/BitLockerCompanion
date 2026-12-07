@@ -82,6 +82,17 @@ func (a *Adapter) LockVolume(ctx context.Context, volumeID string) volume.Provid
 	return res
 }
 
+// ForceLockVolume invokes Win32_EncryptableVolume.Lock with ForceDismount=true.
+func (a *Adapter) ForceLockVolume(ctx context.Context, volumeID string) volume.ProviderCallResult {
+	var res volume.ProviderCallResult
+	if err := a.runOnWorker(ctx, func() {
+		res = execEncryptableMutation(volumeID, "Lock", map[string]interface{}{"ForceDismount": true})
+	}); err != nil {
+		return volume.ProviderCallResult{Err: err}
+	}
+	return res
+}
+
 // UnlockWithPassphrase invokes Win32_EncryptableVolume.UnlockWithPassphrase.
 func (a *Adapter) UnlockWithPassphrase(ctx context.Context, volumeID string, passphrase string) volume.ProviderCallResult {
 	var res volume.ProviderCallResult

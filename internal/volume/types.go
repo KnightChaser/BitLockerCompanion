@@ -145,6 +145,7 @@ type OperationType string
 
 const (
 	OpLock                   OperationType = "lock"
+	OpForceLock              OperationType = "force_lock"
 	OpUnlockPassphrase       OperationType = "unlock_passphrase"
 	OpUnlockRecoveryPassword OperationType = "unlock_recovery_password"
 )
@@ -192,6 +193,7 @@ type OperationResult struct {
 	Discrepancy       bool              `json:"discrepancy,omitempty"`
 	Snapshot          *VolumeSnapshot   `json:"snapshot,omitempty"`
 	BlockingProcesses []BlockingProcess `json:"blockingProcesses,omitempty"`
+	ForceLockToken    string            `json:"forceLockToken,omitempty"`
 }
 
 // ProviderCallResult represents the low-level COM/WMI result of a provider call.
@@ -205,6 +207,7 @@ type ProviderCallResult struct {
 type VolumeProvider interface {
 	ListVolumes(ctx context.Context) ([]VolumeSnapshot, error)
 	LockVolume(ctx context.Context, volumeID string) ProviderCallResult
+	ForceLockVolume(ctx context.Context, volumeID string) ProviderCallResult
 	UnlockWithPassphrase(ctx context.Context, volumeID string, passphrase string) ProviderCallResult
 	UnlockWithNumericalPassword(ctx context.Context, volumeID string, recoveryPassword string) ProviderCallResult
 	Close() error

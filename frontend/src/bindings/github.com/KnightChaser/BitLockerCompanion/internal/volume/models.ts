@@ -209,6 +209,7 @@ export class OperationResult {
     "discrepancy"?: boolean;
     "snapshot"?: VolumeSnapshot | null;
     "blockingProcesses"?: BlockingProcess[];
+    "forceLockToken"?: string;
 
     /** Creates a new OperationResult instance. */
     constructor($$source: Partial<OperationResult> = {}) {
@@ -261,6 +262,7 @@ export enum OperationType {
     $zero = "",
 
     OpLock = "lock",
+    OpForceLock = "force_lock",
     OpUnlockPassphrase = "unlock_passphrase",
     OpUnlockRecoveryPassword = "unlock_recovery_password",
 };

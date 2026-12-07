@@ -104,3 +104,15 @@
   - Updated `internal/volume/types.go`, `internal/volume/safeguards.go`, `internal/volume/service.go`, `internal/volume/service_test.go`, and regenerated `frontend/src/bindings/`.
 - **Tests:** `go test -v ./internal/volume/...` passed (16/16); `go test -v ./internal/app/... ./internal/tray/... ./internal/lifecycle/...` passed; `npm test` (4/4) and `npm run build` passed; `go build -tags production` passed.
 - **Next Task:** Incremental Task 02 — Failure workflow and explicit Force Lock.
+
+## Incremental Task 02 — Failure workflow and explicit Force Lock (2026-12-07)
+- **Status:** COMPLETE
+- **Decisions:**
+  - Added one-shot `ForceLockToken` issued only after a failed normal lock on an eligible non-OS unlocked volume, consumed immediately on `ForceLockVolume` or invalidated by `CancelForceLock`.
+  - Implemented `ForceLockVolume` (`ForceDismount=true`) in `wmi.Adapter` and exposed `ForceLockVolume` / `CancelForceLock` in `AppService` (audited by `TestAppServiceMethodAllowlist`).
+  - Added `LockFailureDialog` with `Cancel`, `Retry`, and `Force Lock…` -> explicit risk-warning confirmation with `Cancel` focused by default.
+- **Changes:**
+  - Updated `internal/volume/types.go`, `internal/volume/service.go`, `internal/volume/fake_provider.go`, `internal/volume/service_test.go`, `internal/wmi/adapter.go`, `internal/app/service.go`, `internal/app/security_audit_test.go`.
+  - Created `frontend/src/components/LockFailureDialog.tsx`; updated `frontend/src/api/client.ts`, `frontend/src/App.tsx`, and regenerated `frontend/src/bindings/`.
+- **Tests:** `go test -v ./internal/volume/... ./internal/app/... ./internal/tray/... ./internal/lifecycle/...` passed (all tests, including 3 new Force Lock tests); `npm test` (4/4) and `npm run build` passed; `go build -tags production` passed.
+- **Next Task:** Incremental Task 03 — Diagnostic interface and supported baseline.

@@ -62,6 +62,18 @@ func (a *AppService) LockVolume(volumeID string) volume.OperationResult {
 	return a.svc.LockVolume(ctx, volumeID)
 }
 
+// ForceLockVolume executes a one-shot forced dismount after explicit user confirmation.
+func (a *AppService) ForceLockVolume(volumeID string, consentToken string) volume.OperationResult {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	return a.svc.ForceLockVolume(ctx, volumeID, consentToken)
+}
+
+// CancelForceLock discards any pending Force Lock consent token for volumeID.
+func (a *AppService) CancelForceLock(volumeID string) {
+	a.svc.CancelForceLock(volumeID)
+}
+
 // UnlockWithPassphrase unlocks an eligible locked data volume using a user-entered passphrase.
 func (a *AppService) UnlockWithPassphrase(volumeID string, secret string) volume.OperationResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

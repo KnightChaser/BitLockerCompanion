@@ -13,6 +13,8 @@ func TestAppServiceMethodAllowlist(t *testing.T) {
 		"ListVolumes":                true,
 		"RefreshVolumes":             true,
 		"LockVolume":                 true,
+		"ForceLockVolume":            true,
+		"CancelForceLock":            true,
 		"UnlockWithPassphrase":       true,
 		"UnlockWithRecoveryPassword": true,
 		"GetPreferences":             true,

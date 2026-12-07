@@ -20,6 +20,7 @@ type Service struct {
 	processFinder  ProcessFinder
 	mu             sync.Mutex
 	inFlight       map[string]bool
+	forceTokens    map[string]string
 	opSeq          atomic.Uint64
 	verifyTimeout  time.Duration
 	verifyInterval time.Duration
@@ -45,6 +46,7 @@ func NewService(provider VolumeProvider) *Service {
 	return &Service{
 		provider:       provider,
 		inFlight:       make(map[string]bool),
+		forceTokens:    make(map[string]string),
 		verifyTimeout:  defaultVerifyTimeout,
 		verifyInterval: defaultVerifyInterval,
 	}
@@ -62,8 +64,50 @@ func (s *Service) RefreshVolumes(ctx context.Context) ([]VolumeSnapshot, error) 
 
 // LockVolume locks an eligible existing encrypted data volume (ForceDismount=false).
 func (s *Service) LockVolume(ctx context.Context, volumeID string) OperationResult {
-	return s.executeMutation(ctx, OpLock, volumeID, LockStatusLocked, func() ProviderCallResult {
+	res := s.executeMutation(ctx, OpLock, volumeID, LockStatusLocked, func() ProviderCallResult {
 		return s.provider.LockVolume(ctx, volumeID)
+	})
+	if res.Category == ResultVolumeBusy || res.Category == ResultAccessDenied || res.Category == ResultOtherError {
+		if !res.Discrepancy && res.Snapshot != nil && !res.Snapshot.IsOSVolume && res.Snapshot.Eligibility == EligibilityEligible {
+			token := fmt.Sprintf("fl-%s", res.OperationID)
+			s.mu.Lock()
+			s.forceTokens[volumeID] = token
+			s.mu.Unlock()
+			res.ForceLockToken = token
+		}
+	}
+	return res
+}
+
+// CancelForceLock discards any pending one-shot Force Lock consent token for volumeID.
+func (s *Service) CancelForceLock(volumeID string) {
+	s.mu.Lock()
+	delete(s.forceTokens, volumeID)
+	s.mu.Unlock()
+}
+
+// ForceLockVolume executes a one-shot forced dismount (ForceDismount=true) after explicit user consent
+// following a failed normal lock attempt.
+func (s *Service) ForceLockVolume(ctx context.Context, volumeID string, consentToken string) OperationResult {
+	s.mu.Lock()
+	expected, ok := s.forceTokens[volumeID]
+	if ok {
+		delete(s.forceTokens, volumeID)
+	}
+	s.mu.Unlock()
+
+	if !ok || consentToken == "" || expected != consentToken {
+		return OperationResult{
+			OperationID: fmt.Sprintf("%s-%d", OpForceLock, s.opSeq.Add(1)),
+			Operation:   OpForceLock,
+			VolumeID:    volumeID,
+			Category:    ResultNotEligible,
+			Message:     "Explicit confirmation after a normal lock attempt is required",
+		}
+	}
+
+	return s.executeMutation(ctx, OpForceLock, volumeID, LockStatusLocked, func() ProviderCallResult {
+		return s.provider.ForceLockVolume(ctx, volumeID)
 	})
 }
 

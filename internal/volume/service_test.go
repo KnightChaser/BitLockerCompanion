@@ -269,3 +269,68 @@ func TestServiceErrorWithObservedTargetStateDiscrepancy(t *testing.T) {
 		t.Fatalf("expected Discrepancy=true, Verified=false, RawCodeHex=0x80070005; got %+v", res)
 	}
 }
+
+func TestForceLockRequiresNormalLockAndValidToken(t *testing.T) {
+	fp := NewFakeProvider([]VolumeSnapshot{
+		makeTestSnapshot("vol-1", "D:", false, LockStatusUnlocked, EligibilityEligible),
+	}, nil)
+	svc := NewService(fp)
+
+	// Without prior failed normal lock, ForceLockVolume must reject.
+	res := svc.ForceLockVolume(context.Background(), "vol-1", "forged-token")
+	if res.Category != ResultNotEligible {
+		t.Fatalf("expected ResultNotEligible without token, got %+v", res)
+	}
+}
+
+func TestForceLockOneShotAndCancelInvalidates(t *testing.T) {
+	fp := NewFakeProvider([]VolumeSnapshot{
+		makeTestSnapshot("vol-1", "D:", false, LockStatusUnlocked, EligibilityEligible),
+	}, nil)
+	svc := NewService(fp)
+	fp.OnLock = func(ctx context.Context, volumeID string) ProviderCallResult {
+		return ProviderCallResult{ReturnCode: 0x80070005}
+	}
+
+	lockRes := svc.LockVolume(context.Background(), "vol-1")
+	if lockRes.ForceLockToken == "" {
+		t.Fatalf("expected ForceLockToken after busy lock failure, got %+v", lockRes)
+	}
+
+	// Cancel invalidates token.
+	svc.CancelForceLock("vol-1")
+	afterCancel := svc.ForceLockVolume(context.Background(), "vol-1", lockRes.ForceLockToken)
+	if afterCancel.Category != ResultNotEligible {
+		t.Fatalf("expected ResultNotEligible after CancelForceLock, got %+v", afterCancel)
+	}
+}
+
+func TestForceLockSuccessAndOneShotConsumption(t *testing.T) {
+	fp := NewFakeProvider([]VolumeSnapshot{
+		makeTestSnapshot("vol-1", "D:", false, LockStatusUnlocked, EligibilityEligible),
+	}, nil)
+	svc := NewService(fp)
+	svc.SetVerifyTiming(30*time.Millisecond, 5*time.Millisecond)
+
+	fp.OnLock = func(ctx context.Context, volumeID string) ProviderCallResult {
+		return ProviderCallResult{ReturnCode: 0x80070005}
+	}
+	fp.OnForceLock = func(ctx context.Context, volumeID string) ProviderCallResult {
+		fp.SetSnapshots([]VolumeSnapshot{
+			makeTestSnapshot("vol-1", "D:", false, LockStatusLocked, EligibilityEligible),
+		}, nil)
+		return ProviderCallResult{}
+	}
+
+	lockRes := svc.LockVolume(context.Background(), "vol-1")
+	forceRes := svc.ForceLockVolume(context.Background(), "vol-1", lockRes.ForceLockToken)
+	if forceRes.Category != ResultSuccess || !forceRes.Verified {
+		t.Fatalf("expected verified ResultSuccess from ForceLockVolume, got %+v", forceRes)
+	}
+
+	// Reusing the same token must fail (one-shot).
+	reuse := svc.ForceLockVolume(context.Background(), "vol-1", lockRes.ForceLockToken)
+	if reuse.Category != ResultNotEligible {
+		t.Fatalf("expected ResultNotEligible on token reuse, got %+v", reuse)
+	}
+}

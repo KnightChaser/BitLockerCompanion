@@ -20,9 +20,11 @@ import { ArrowClockwiseRegular, DismissRegular } from '@fluentui/react-icons'
 import { Events } from '@wailsio/runtime'
 import type {
   BlockingProcess,
+  OperationResult,
   VolumeSnapshot,
 } from './bindings/github.com/KnightChaser/BitLockerCompanion/internal/volume/models'
 import { wailsVolumeClient } from './api/client'
+import { LockFailureDialog } from './components/LockFailureDialog'
 import { UnlockDialog } from './components/UnlockDialog'
 import { VolumeCard } from './components/VolumeCard'
 import { STRINGS } from './strings'
@@ -75,6 +77,10 @@ export default function App() {
   const [blockingProcesses, setBlockingProcesses] = useState<BlockingProcess[]>([])
   const [unlockTarget, setUnlockTarget] = useState<VolumeSnapshot | null>(null)
   const [unlockError, setUnlockError] = useState<string | null>(null)
+  const [lockFailure, setLockFailure] = useState<{
+    volume: VolumeSnapshot
+    result: OperationResult
+  } | null>(null)
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system')
   const [systemDark, setSystemDark] = useState(() =>
     window.matchMedia('(prefers-color-scheme: dark)').matches,
@@ -163,11 +169,36 @@ export default function App() {
     try {
       const res = await wailsVolumeClient.lockVolume(volumeID)
       if (res.category !== 'success' && res.category !== 'already_in_target_state') {
-        setActionError(res.message)
-        setBlockingProcesses(res.blockingProcesses ?? [])
+        const vol = volumes.find((v) => v.volumeId === volumeID)
+        if (vol) {
+          setLockFailure({ volume: vol, result: res })
+        } else {
+          setActionError(res.message)
+          setBlockingProcesses(res.blockingProcesses ?? [])
+        }
+      } else {
+        setLockFailure(null)
       }
       await loadVolumes(true)
     } catch {
+      setActionError(`${STRINGS.unavailable}. ${STRINGS.retryGuidance}`)
+    } finally {
+      setPendingVolumeID(null)
+    }
+  }
+
+  const handleForceLock = async (volumeID: string, consentToken: string) => {
+    setPendingVolumeID(volumeID)
+    setActionError(null)
+    try {
+      const res = await wailsVolumeClient.forceLockVolume(volumeID, consentToken)
+      setLockFailure(null)
+      if (res.category !== 'success' && res.category !== 'already_in_target_state') {
+        setActionError(res.message)
+      }
+      await loadVolumes(true)
+    } catch {
+      setLockFailure(null)
       setActionError(`${STRINGS.unavailable}. ${STRINGS.retryGuidance}`)
     } finally {
       setPendingVolumeID(null)
@@ -347,6 +378,20 @@ export default function App() {
             setUnlockError(null)
           }}
           onSubmit={handleUnlockSubmit}
+        />
+
+        <LockFailureDialog
+          volume={lockFailure?.volume ?? null}
+          result={lockFailure?.result ?? null}
+          submitting={lockFailure !== null && pendingVolumeID === lockFailure.volume.volumeId}
+          onCancel={() => {
+            if (lockFailure) {
+              void wailsVolumeClient.cancelForceLock(lockFailure.volume.volumeId)
+            }
+            setLockFailure(null)
+          }}
+          onRetry={(id) => void handleLock(id)}
+          onForceLock={(id, token) => void handleForceLock(id, token)}
         />
       </div>
     </FluentProvider>

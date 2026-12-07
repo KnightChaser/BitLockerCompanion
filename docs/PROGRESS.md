@@ -171,3 +171,9 @@
   - Updated `internal/app/service.go`, `main.go`, and regenerated `frontend/src/bindings/`.
 - **Tests:** `go test -v ./internal/notify/... ./internal/app/... ./internal/volume/... ./internal/tray/... ./internal/lifecycle/...` passed; `npm test` (4/4) and `npm run build` passed; `go build -tags production` passed.
 - **Next Task:** Incremental Task 08 — Integration, regression and distribution validation.
+
+## Incremental Task 08 — Integration, regression and distribution validation (2026-12-08)
+- **Status:** COMPLETE
+- **Tests:** `go test -v ./...` passed across all 7 Go packages (`internal/app`, `internal/diagnostics`, `internal/lifecycle`, `internal/notify`, `internal/tray`, `internal/volume`, `internal/wmi`); `npm test` (4/4) and `npm run build` passed.
+- **Release Build:** `build/BitLockerCompanion.exe` (`-tags production -ldflags "-s -w -H windowsgui"`), `requireAdministrator` manifest verified (`True`), `SHA256`: `D29325F59591590D5DF8BC0AAE6428AE23A7450DAEFB7540DAF74C4ACD654429`.
+- **Unverified / Pending Human Execution:** Live disposable-VHDX Lock/Force-Lock/Unlock, interactive GUI/tray/notification visual check, and disconnected-network WebView2 packet capture.

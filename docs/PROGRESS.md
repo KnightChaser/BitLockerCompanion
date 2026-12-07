@@ -81,3 +81,15 @@
 - **Tests:** `go test -v ./...` passed; `npm test` (4/4) and `npm run build` passed; `go build -tags production -o build/BitLockerCompanion.exe .` passed.
 - **Blockers / Unverified:** Live disconnected-network GUI test, WebView2 packet capture, and elevated disposable-VHDX Lock/Unlock remain pending human execution.
 - **Next Task:** Task 07 — Windows release packaging and documentation.
+
+## Task 07 — Windows release packaging and documentation (2026-12-07)
+- **Status:** COMPLETE (release EXE built & hashed; live UAC/GUI/network/disposable-VHDX smoke tests pending human execution)
+- **Decisions:**
+  - Added `build/windows/BitLockerCompanion.manifest` (`requireAdministrator`, `uiAccess="false"`, `PerMonitorV2` DPI) and `build/windows/app.rc`, compiled to `rsrc_windows_amd64.syso` via `windres`.
+  - Built release executable with `-tags production -ldflags "-s -w -H windowsgui"`.
+- **Changes:**
+  - Created `build/windows/BitLockerCompanion.manifest`, `build/windows/app.rc`, `rsrc_windows_amd64.syso`.
+  - Updated `README.md` with prerequisites, reproducible build steps, SHA-256 checksum, unsigned status, and limitations.
+- **Tests / Build:** `go build -tags production -ldflags "-s -w -H windowsgui" -o build/BitLockerCompanion.exe .` passed; `SHA256`: `EF77CF56C16EC48F1446B707B82CFE2758E10543D1D0EA9F3C506421911E44E9`.
+- **Blockers / Unverified:** Clean-machine UAC prompt, interactive GUI/tray smoke test, WebView2 network capture, and disposable-VHDX Lock/Unlock remain pending human verification; executable is unsigned.
+- **Next Task:** All 7 ordered tasks complete; ready for human release verification.

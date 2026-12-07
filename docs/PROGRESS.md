@@ -93,3 +93,14 @@
 - **Tests / Build:** `go build -tags production -ldflags "-s -w -H windowsgui" -o build/BitLockerCompanion.exe .` passed; `SHA256`: `EF77CF56C16EC48F1446B707B82CFE2758E10543D1D0EA9F3C506421911E44E9`.
 - **Blockers / Unverified:** Clean-machine UAC prompt, interactive GUI/tray smoke test, WebView2 network capture, and disposable-VHDX Lock/Unlock remain pending human verification; executable is unsigned.
 - **Next Task:** All 7 ordered tasks complete; ready for human release verification.
+
+## Incremental Task 01 — Core lock/unlock contract and verification (2026-12-07)
+- **Status:** COMPLETE
+- **Decisions:**
+  - Extended `volume.OperationResult` with `OperationID`, `RawCodeHex`, `Verified`, and `Discrepancy`.
+  - Added `NormalizeSignedHRESULT` and `FormatHRESULT` (`0xXXXXXXXX`) in `internal/volume/safeguards.go`.
+  - Implemented bounded post-operation `ListVolumes` reconciliation (default 5s timeout, 250ms interval, zero repeated mutations) and error-path discrepancy detection in `internal/volume/service.go`.
+- **Changes:**
+  - Updated `internal/volume/types.go`, `internal/volume/safeguards.go`, `internal/volume/service.go`, `internal/volume/service_test.go`, and regenerated `frontend/src/bindings/`.
+- **Tests:** `go test -v ./internal/volume/...` passed (16/16); `go test -v ./internal/app/... ./internal/tray/... ./internal/lifecycle/...` passed; `npm test` (4/4) and `npm run build` passed; `go build -tags production` passed.
+- **Next Task:** Incremental Task 02 — Failure workflow and explicit Force Lock.

@@ -180,12 +180,16 @@ type ProcessFinder interface {
 
 // OperationResult is the safe, non-secret result of a Lock/Unlock request.
 type OperationResult struct {
+	OperationID       string            `json:"operationId"`
 	Operation         OperationType     `json:"operation"`
 	VolumeID          string            `json:"volumeId"`
 	Category          ResultCategory    `json:"category"`
 	Message           string            `json:"message"`
 	ReturnCode        *uint32           `json:"returnCode,omitempty"`
 	HRESULT           *uint32           `json:"hresult,omitempty"`
+	RawCodeHex        string            `json:"rawCodeHex,omitempty"`
+	Verified          bool              `json:"verified"`
+	Discrepancy       bool              `json:"discrepancy,omitempty"`
 	Snapshot          *VolumeSnapshot   `json:"snapshot,omitempty"`
 	BlockingProcesses []BlockingProcess `json:"blockingProcesses,omitempty"`
 }

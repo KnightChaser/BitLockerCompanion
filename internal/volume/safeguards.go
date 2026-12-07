@@ -53,3 +53,13 @@ func MapWMIReturnCode(code uint32) (ResultCategory, string) {
 		return ResultOtherError, fmt.Sprintf("Operation failed with code 0x%08X", code)
 	}
 }
+
+// NormalizeSignedHRESULT converts a signed 32-bit HRESULT (e.g. -2147024891) to unsigned uint32.
+func NormalizeSignedHRESULT(signed int32) uint32 {
+	return uint32(signed)
+}
+
+// FormatHRESULT formats an unsigned 32-bit HRESULT/WMI return code as 0xXXXXXXXX.
+func FormatHRESULT(code uint32) string {
+	return fmt.Sprintf("0x%08X", code)
+}

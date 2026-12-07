@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 type stubProcessFinder struct {
@@ -186,4 +187,85 @@ func TestServiceDuplicateSuppressionAndPostconditionMismatch(t *testing.T) {
 		t.Fatalf("postcondition mismatch category = %q, want %q", firstRes.Category, ResultTimeoutOutcomeUnknown)
 	}
 	_ = errors.New("")
+}
+
+func TestHRESULTNormalization(t *testing.T) {
+	u := NormalizeSignedHRESULT(-2147024891)
+	if u != 0x80070005 {
+		t.Fatalf("NormalizeSignedHRESULT(-2147024891) = 0x%08X, want 0x80070005", u)
+	}
+	if got := FormatHRESULT(u); got != "0x80070005" {
+		t.Fatalf("FormatHRESULT = %q, want 0x80070005", got)
+	}
+}
+
+func TestServiceBoundedReconciliationTransientDelay(t *testing.T) {
+	fp := NewFakeProvider([]VolumeSnapshot{
+		makeTestSnapshot("vol-1", "D:", false, LockStatusUnlocked, EligibilityEligible),
+	}, nil)
+	svc := NewService(fp)
+	svc.SetVerifyTiming(80*time.Millisecond, 5*time.Millisecond)
+
+	fp.OnLock = func(ctx context.Context, volumeID string) ProviderCallResult {
+		// Simulate transient provider delay before GetLockStatus reflects Locked.
+		go func() {
+			time.Sleep(15 * time.Millisecond)
+			fp.SetSnapshots([]VolumeSnapshot{
+				makeTestSnapshot("vol-1", "D:", false, LockStatusLocked, EligibilityEligible),
+			}, nil)
+		}()
+		return ProviderCallResult{}
+	}
+
+	res := svc.LockVolume(context.Background(), "vol-1")
+	if res.Category != ResultSuccess || !res.Verified || res.OperationID == "" {
+		t.Fatalf("expected verified ResultSuccess, got %+v", res)
+	}
+}
+
+func TestServiceUnknownPostOperationStatus(t *testing.T) {
+	fp := NewFakeProvider([]VolumeSnapshot{
+		makeTestSnapshot("vol-1", "D:", false, LockStatusUnlocked, EligibilityEligible),
+	}, nil)
+	svc := NewService(fp)
+	svc.SetVerifyTiming(20*time.Millisecond, 5*time.Millisecond)
+
+	fp.OnLock = func(ctx context.Context, volumeID string) ProviderCallResult {
+		fp.SetSnapshots([]VolumeSnapshot{
+			{
+				VolumeID:       "vol-1",
+				DriveLetter:    "D:",
+				DriveType:      DriveTypeFixed,
+				DetectionState: DetectionUnknown,
+				LockStatus:     nil,
+				Eligibility:    EligibilityEligible,
+			},
+		}, nil)
+		return ProviderCallResult{}
+	}
+
+	res := svc.LockVolume(context.Background(), "vol-1")
+	if res.Category != ResultTimeoutOutcomeUnknown || res.Verified ||
+		res.Message != "Operation returned success; state could not be verified" {
+		t.Fatalf("unexpected result: %+v", res)
+	}
+}
+
+func TestServiceErrorWithObservedTargetStateDiscrepancy(t *testing.T) {
+	fp := NewFakeProvider([]VolumeSnapshot{
+		makeTestSnapshot("vol-1", "D:", false, LockStatusUnlocked, EligibilityEligible),
+	}, nil)
+	svc := NewService(fp)
+
+	fp.OnLock = func(ctx context.Context, volumeID string) ProviderCallResult {
+		fp.SetSnapshots([]VolumeSnapshot{
+			makeTestSnapshot("vol-1", "D:", false, LockStatusLocked, EligibilityEligible),
+		}, nil)
+		return ProviderCallResult{ReturnCode: 0x80070005}
+	}
+
+	res := svc.LockVolume(context.Background(), "vol-1")
+	if !res.Discrepancy || res.Verified || res.RawCodeHex != "0x80070005" {
+		t.Fatalf("expected Discrepancy=true, Verified=false, RawCodeHex=0x80070005; got %+v", res)
+	}
 }

@@ -197,17 +197,24 @@ export enum LockStatus {
  * OperationResult is the safe, non-secret result of a Lock/Unlock request.
  */
 export class OperationResult {
+    "operationId": string;
     "operation": OperationType;
     "volumeId": string;
     "category": ResultCategory;
     "message": string;
     "returnCode"?: number | null;
     "hresult"?: number | null;
+    "rawCodeHex"?: string;
+    "verified": boolean;
+    "discrepancy"?: boolean;
     "snapshot"?: VolumeSnapshot | null;
     "blockingProcesses"?: BlockingProcess[];
 
     /** Creates a new OperationResult instance. */
     constructor($$source: Partial<OperationResult> = {}) {
+        if (!("operationId" in $$source)) {
+            this["operationId"] = "";
+        }
         if (!("operation" in $$source)) {
             this["operation"] = OperationType.$zero;
         }
@@ -220,6 +227,9 @@ export class OperationResult {
         if (!("message" in $$source)) {
             this["message"] = "";
         }
+        if (!("verified" in $$source)) {
+            this["verified"] = false;
+        }
 
         Object.assign(this, $$source);
     }
@@ -228,14 +238,14 @@ export class OperationResult {
      * Creates a new OperationResult instance from a string or object.
      */
     static createFrom($$source: any = {}): OperationResult {
-        const $$createField6_0 = $$createType1;
-        const $$createField7_0 = $$createType3;
+        const $$createField10_0 = $$createType1;
+        const $$createField11_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("snapshot" in $$parsedSource) {
-            $$parsedSource["snapshot"] = $$createField6_0($$parsedSource["snapshot"]);
+            $$parsedSource["snapshot"] = $$createField10_0($$parsedSource["snapshot"]);
         }
         if ("blockingProcesses" in $$parsedSource) {
-            $$parsedSource["blockingProcesses"] = $$createField7_0($$parsedSource["blockingProcesses"]);
+            $$parsedSource["blockingProcesses"] = $$createField11_0($$parsedSource["blockingProcesses"]);
         }
         return new OperationResult($$parsedSource as Partial<OperationResult>);
     }

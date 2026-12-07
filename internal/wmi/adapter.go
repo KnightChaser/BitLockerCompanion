@@ -353,6 +353,106 @@ func populateEncryptableVolume(snap *volume.VolumeSnapshot, obj *ole.IDispatch) 
 			snap.AutoUnlockEnabled = &b
 		}
 	}
+	populateProtectorTypes(obj, snap)
+}
+
+func populateProtectorTypes(obj *ole.IDispatch, snap *volume.VolumeSnapshot) {
+	out, ok := execWMIMethodWithParams(obj, "GetKeyProtectors", map[string]interface{}{"KeyProtectorType": uint32(0)}, snap)
+	if !ok {
+		return
+	}
+	defer out.Clear()
+
+	idsVar, err := oleutil.GetProperty(out.ToIDispatch(), "VolumeKeyProtectorID")
+	if err != nil {
+		return
+	}
+	defer idsVar.Clear()
+
+	if idsVar.VT == ole.VT_NULL || idsVar.VT == ole.VT_EMPTY {
+		return
+	}
+	arr := idsVar.ToArray()
+	if arr == nil {
+		return
+	}
+	ids := arr.ToStringArray()
+	if len(ids) == 0 {
+		return
+	}
+
+	seen := make(map[volume.KeyProtectorType]bool, len(ids))
+	for _, id := range ids {
+		if id == "" {
+			continue
+		}
+		tOut, ok := execWMIMethodWithParams(obj, "GetKeyProtectorType", map[string]interface{}{"VolumeKeyProtectorID": id}, snap)
+		if !ok {
+			continue
+		}
+		code, ok := getUint32Prop(tOut.ToIDispatch(), "KeyProtectorType")
+		_ = tOut.Clear()
+		if !ok {
+			continue
+		}
+		pt := volume.MapKeyProtectorType(code)
+		if !seen[pt] {
+			seen[pt] = true
+			snap.ProtectorTypes = append(snap.ProtectorTypes, pt)
+		}
+	}
+}
+
+func execWMIMethodWithParams(obj *ole.IDispatch, method string, params map[string]interface{}, snap *volume.VolumeSnapshot) (*ole.VARIANT, bool) {
+	methodsVar, err := oleutil.GetProperty(obj, "Methods_")
+	if err != nil {
+		return nil, false
+	}
+	defer methodsVar.Clear()
+
+	methodVar, err := oleutil.CallMethod(methodsVar.ToIDispatch(), "Item", method)
+	if err != nil {
+		return nil, false
+	}
+	defer methodVar.Clear()
+
+	inParamsVar, err := oleutil.GetProperty(methodVar.ToIDispatch(), "InParameters")
+	if err != nil {
+		return nil, false
+	}
+	defer inParamsVar.Clear()
+
+	spawnVar, err := oleutil.CallMethod(inParamsVar.ToIDispatch(), "SpawnInstance_")
+	if err != nil {
+		return nil, false
+	}
+	defer spawnVar.Clear()
+	inInst := spawnVar.ToIDispatch()
+
+	for k, v := range params {
+		if _, err := oleutil.PutProperty(inInst, k, v); err != nil {
+			return nil, false
+		}
+	}
+
+	outVar, err := oleutil.CallMethod(obj, "ExecMethod_", method, inInst)
+	if err != nil {
+		snap.FieldErrors = append(snap.FieldErrors, volume.FieldError{
+			Field:   method,
+			Message: err.Error(),
+		})
+		return nil, false
+	}
+	if rc, ok := getUint32Prop(outVar.ToIDispatch(), "ReturnValue"); ok && rc != 0 {
+		snap.FieldErrors = append(snap.FieldErrors, volume.FieldError{
+			Field:      method,
+			ReturnCode: &rc,
+			Message:    fmt.Sprintf("WMI ReturnValue 0x%08X", rc),
+		})
+		_ = outVar.Clear()
+		return nil, false
+	}
+	return outVar, true
 }
 
 func execEncryptableMutation(volumeID, method string, params map[string]interface{}) volume.ProviderCallResult {

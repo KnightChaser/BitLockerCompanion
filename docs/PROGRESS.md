@@ -14,3 +14,16 @@
 - **Tests:** `npm run build` passed; `go build -o build/BitLockerCompanion.exe .` passed; `go test -v ./...` executed.
 - **Blockers / Unverified:** Interactive GUI launch and WebView2 network traffic capture are deferred to later tasks (Tasks 04–06).
 - **Next Task:** Task 02 — Read-only storage and BitLocker adapter.
+
+## Task 02 — Read-only storage and BitLocker adapter (2026-12-07)
+- **Status:** COMPLETE
+- **Decisions:**
+  - Separated domain types/enum mappings/eligibility (`internal/volume/`) from the Windows COM/WMI adapter (`internal/wmi/adapter.go`).
+  - Serialized all COM/WMI calls on a dedicated OS-thread-locked worker goroutine (`COINIT_MULTITHREADED`) using `SWbemObject.ExecMethod_` for allowlisted read-only `Win32_EncryptableVolume` getters.
+  - Never infer `Unencrypted` from an absent WMI record; preserve `Unknown` and per-field `FieldErrors` when `ROOT\CIMV2\Security\MicrosoftVolumeEncryption` is unavailable (e.g., non-elevated).
+- **Changes:**
+  - Created `internal/volume/types.go`, `internal/volume/mapping.go`, `internal/volume/fake_provider.go`, `internal/volume/mapping_test.go`.
+  - Created `internal/wmi/adapter.go`, `internal/wmi/adapter_test.go`.
+- **Tests:** `go test -v ./...` passed (`internal/volume` 6 tests, `internal/wmi` 4 tests including live read-only `TestAdapterListVolumesReadOnly`); `go build -o build/BitLockerCompanion.exe .` passed.
+- **Blockers / Unverified:** Elevated `ROOT\CIMV2\Security\MicrosoftVolumeEncryption` field population was not verified live because tests ran non-elevated (`provider_unavailable` / `Access denied`).
+- **Next Task:** Task 03 — Lock/unlock service and safeguards.

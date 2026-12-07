@@ -68,3 +68,16 @@
 - **Tests:** `go test -v ./internal/lifecycle/... ./internal/tray/... ./internal/app/... ./internal/volume/...` passed; `npm test` (4/4) and `npm run build` passed; `go build -o build/BitLockerCompanion.exe .` passed.
 - **Blockers / Unverified:** Live Windows tray interaction, Explorer restart resilience, and close-to-tray/exit UI behavior were not interactively tested in this headless session.
 - **Next Task:** Task 06 — Offline/security hardening and integration verification.
+
+## Task 06 — Offline/security hardening and integration verification (2026-12-07)
+- **Status:** COMPLETE (automated audits & unit tests passing; live network capture & disposable-VHDX tests documented as pending human execution)
+- **Decisions:**
+  - Added restrictive CSP in `frontend/index.html` and hardened `WebviewWindowOptions` in `main.go` (`DevToolsEnabled: false`, `DefaultContextMenuDisabled: true`, `EnableFileDrop: false`, `AllowSimpleEventEmit: false`).
+  - Added automated security audit tests in `internal/app/security_audit_test.go` (`TestAppServiceMethodAllowlist`, `TestWMIPackageHasNoShellFallback`, `TestFrontendHasNoExternalURLs`).
+  - Documented security posture, memory-clearing limits, and pending live network/disposable-volume verification in `docs/SECURITY.md`.
+- **Changes:**
+  - Updated `frontend/index.html`, `main.go`.
+  - Created `internal/app/security_audit_test.go`, `docs/SECURITY.md`.
+- **Tests:** `go test -v ./...` passed; `npm test` (4/4) and `npm run build` passed; `go build -tags production -o build/BitLockerCompanion.exe .` passed.
+- **Blockers / Unverified:** Live disconnected-network GUI test, WebView2 packet capture, and elevated disposable-VHDX Lock/Unlock remain pending human execution.
+- **Next Task:** Task 07 — Windows release packaging and documentation.

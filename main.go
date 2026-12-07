@@ -48,11 +48,15 @@ func main() {
 	})
 
 	mainWin := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:     "BitLocker Companion",
-		Width:     760,
-		Height:    560,
-		MinWidth:  500,
-		MinHeight: 420,
+		Title:                      "BitLocker Companion",
+		Width:                      760,
+		Height:                     560,
+		MinWidth:                   500,
+		MinHeight:                  420,
+		DevToolsEnabled:            false,
+		DefaultContextMenuDisabled: true,
+		EnableFileDrop:             false,
+		AllowSimpleEventEmit:       false,
 	})
 
 	var quitting atomic.Bool

@@ -126,3 +126,14 @@
   - Created `internal/diagnostics/types.go`, `volume_map_windows.go`, `restart_manager_windows.go`, `baseline_windows.go`, `diagnostics_test.go`.
 - **Tests:** `go test -v ./internal/diagnostics/...` passed (4/4); `go build -tags production` passed.
 - **Next Task:** Incremental Task 04 — Optional native file/directory handle scanner.
+
+## Incremental Task 04 — Optional native file/directory handle scanner (2026-12-07)
+- **Status:** COMPLETE (validated on Windows 11 x64 `10.0.26300.0`, `AMD64`)
+- **Decisions:**
+  - Implemented capability-gated `ScanVolumeNative` (`internal/diagnostics/native_scanner_windows.go`) using `ntdll.dll!NtQuerySystemInformation(SystemExtendedHandleInformation)` (40-byte x64 entry verified via `unsafe.Sizeof`), dynamic `File` object-type-index discovery via a temporary local `NUL` handle, `DuplicateHandle` without `DUPLICATE_CLOSE_SOURCE`, `GetFileType(FILE_TYPE_DISK)`, `GetFinalPathNameByHandleW`, and immediate per-handle cleanup.
+  - Isolated native scans in a disposable headless worker mode (`BitLockerCompanion.exe --diag-scan <volumeID> <mountPoint>`, CWD=`os.TempDir()`, 5s scan / 10s hard deadline) via `IsolatedNativeProvider` (`worker_provider_windows.go` + early dispatch in `main.go`) with automatic fallback to `BaselineProvider`.
+- **Changes:**
+  - Created `internal/diagnostics/native_scanner_windows.go`, `worker_provider_windows.go`, `native_scanner_test.go`.
+  - Updated `main.go` with `--diag-scan` worker mode.
+- **Tests:** `go test -v ./internal/diagnostics/...` passed (7/7 tests): `TestNativeScannerControlledFileAndDirectoryOwners` observed controlled `sample.txt` (`file`), root dir (`directory`), and `.git` (`directory`) handles in `367ms` (`status=partial`, `owners=132`, `skipped=211` protected/inaccessible processes), with zero false matches on `Z:\`. `go build -tags production` passed.
+- **Next Task:** Incremental Task 05 — Diagnostic UI and rescan integration.

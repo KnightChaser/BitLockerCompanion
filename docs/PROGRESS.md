@@ -54,3 +54,17 @@
 - **Tests:** `go test -v ./internal/app/...` passed; `npm test` passed (4/4); `npm run build` passed; `go build -o build/BitLockerCompanion.exe .` passed.
 - **Blockers / Unverified:** Interactive GUI rendering and DPI scaling (100/125/150/200%) were not visually inspected in this headless session.
 - **Next Task:** Task 05 — Native tray and application lifecycle.
+
+## Task 05 — Native tray and application lifecycle (2026-12-07)
+- **Status:** COMPLETE
+- **Decisions:**
+  - Implemented `lifecycle.AcquireSingleInstance` using a local named Windows mutex (`Local\BitLockerCompanion_SingleInstance`) so second instances exit cleanly without privileged IPC.
+  - Implemented `tray.Manager` with an in-memory 16x16 neutral shield PNG, aggregate eligible-data-volume tooltip, and per-drive `Lock D:` / `Unlock D:…` menu items routed through the same `volume.Service`.
+  - Wired `WindowClosing` hide-to-tray, explicit `Exit` termination without volume mutation, bounded background polling (5s visible / 15s hidden), and frontend `tray:unlock` + window-focus refresh.
+- **Changes:**
+  - Created `internal/lifecycle/single_instance_windows.go`, `internal/lifecycle/single_instance_test.go`.
+  - Created `internal/tray/icon.go`, `internal/tray/tray.go`, `internal/tray/tray_test.go`.
+  - Updated `main.go` and `frontend/src/App.tsx`.
+- **Tests:** `go test -v ./internal/lifecycle/... ./internal/tray/... ./internal/app/... ./internal/volume/...` passed; `npm test` (4/4) and `npm run build` passed; `go build -o build/BitLockerCompanion.exe .` passed.
+- **Blockers / Unverified:** Live Windows tray interaction, Explorer restart resilience, and close-to-tray/exit UI behavior were not interactively tested in this headless session.
+- **Next Task:** Task 06 — Offline/security hardening and integration verification.

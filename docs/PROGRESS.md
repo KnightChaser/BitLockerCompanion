@@ -27,3 +27,16 @@
 - **Tests:** `go test -v ./...` passed (`internal/volume` 6 tests, `internal/wmi` 4 tests including live read-only `TestAdapterListVolumesReadOnly`); `go build -o build/BitLockerCompanion.exe .` passed.
 - **Blockers / Unverified:** Elevated `ROOT\CIMV2\Security\MicrosoftVolumeEncryption` field population was not verified live because tests ran non-elevated (`provider_unavailable` / `Access denied`).
 - **Next Task:** Task 03 — Lock/unlock service and safeguards.
+
+## Task 03 — Lock/unlock service and safeguards (2026-12-07)
+- **Status:** COMPLETE (mocked unit tests passing; live disposable-volume mutation tests pending human-authorized disposable VHDX)
+- **Decisions:**
+  - Implemented `volume.Service` with per-volume in-flight suppression, pre-operation re-enumeration/revalidation, OS/ineligible rejection, `ForceDismount=false` hardcoded, and post-operation state verification.
+  - Added `ValidateAndNormalizeRecoveryPassword` (8x6 ASCII digits) and `MapWMIReturnCode` (preserving unknown codes).
+  - Extended `wmi.Adapter` with `LockVolume`, `UnlockWithPassphrase`, and `UnlockWithNumericalPassword` on the dedicated COM worker thread.
+- **Changes:**
+  - Updated `internal/volume/types.go`, `internal/volume/fake_provider.go`, `internal/wmi/adapter.go`.
+  - Created `internal/volume/safeguards.go`, `internal/volume/service.go`, `internal/volume/service_test.go`.
+- **Tests:** `go test -v ./internal/volume/...` passed (12/12 tests); `go test -v ./internal/wmi/...` passed; `go build -o build/BitLockerCompanion.exe .` passed.
+- **Blockers / Unverified:** Live Lock/Unlock against an encrypted disposable VHDX was not executed (requires human-authorized disposable target and elevation).
+- **Next Task:** Task 04 — Fluent main window and authentication dialogs.

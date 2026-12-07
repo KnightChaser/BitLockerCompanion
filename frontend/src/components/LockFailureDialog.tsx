@@ -149,7 +149,7 @@ export function LockFailureDialog({
 
   return (
     <Dialog open={open} onOpenChange={(_, data) => !data.open && onCancel()}>
-      <DialogSurface>
+      <DialogSurface style={{ maxWidth: 660, width: '92vw' }}>
         <DialogBody>
           <DialogTitle>
             {confirmingForce
@@ -233,7 +233,7 @@ export function LockFailureDialog({
                     />
                   </div>
                 ) : (
-                  <div style={{ maxHeight: 220, overflowY: 'auto', marginTop: 4 }}>
+                  <div style={{ maxHeight: 220, overflowY: 'auto', marginTop: 4, paddingRight: 12 }}>
                     {owners.length > 0 ? (
                       <>
                         <Caption1>
@@ -275,7 +275,14 @@ export function LockFailureDialog({
               </>
             )}
           </DialogContent>
-          <DialogActions>
+          <DialogActions
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 8,
+              flexWrap: 'wrap',
+            }}
+          >
             {confirmingForce ? (
               <>
                 <Button
@@ -355,6 +362,7 @@ export function LockFailureDialog({
                 {canForce && (
                   <Button
                     appearance="secondary"
+                    style={{ whiteSpace: 'nowrap' }}
                     disabled={submitting || closingApps}
                     onClick={() => setConfirmingForce(true)}
                   >

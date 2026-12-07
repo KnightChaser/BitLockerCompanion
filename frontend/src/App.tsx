@@ -36,6 +36,13 @@ import { STRINGS } from './strings'
 import { groupVolumes } from './utils/volumeFormat'
 
 type ThemeChoice = 'system' | 'light' | 'dark'
+type FontChoice = 'consolas' | 'segoe' | 'cascadia'
+
+const FONT_STACKS: Record<FontChoice, string> = {
+  consolas: 'Consolas, "Cascadia Mono", monospace',
+  segoe: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif',
+  cascadia: '"Cascadia Code", Consolas, monospace',
+}
 
 const useStyles = makeStyles({
   root: {
@@ -92,13 +99,16 @@ export default function App() {
   const [closingApps, setClosingApps] = useState(false)
   const scanGenRef = useRef(0)
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system')
-  const [systemDark, setSystemDark] = useState(() =>
-    window.matchMedia('(prefers-color-scheme: dark)').matches,
-  )
+  const [fontChoice, setFontChoice] = useState<FontChoice>('consolas')
+  const [systemDark, setSystemDark] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return true
+    return !window.matchMedia('(prefers-color-scheme: light)').matches
+  })
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches)
+    if (!window.matchMedia) return
+    const mq = window.matchMedia('(prefers-color-scheme: light)')
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(!e.matches)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
@@ -126,6 +136,9 @@ export default function App() {
       .then((p) => {
         if (p.theme === 'light' || p.theme === 'dark' || p.theme === 'system') {
           setThemeChoice(p.theme)
+        }
+        if (p.fontFamily === 'consolas' || p.fontFamily === 'segoe' || p.fontFamily === 'cascadia') {
+          setFontChoice(p.fontFamily)
         }
       })
       .catch(() => {})
@@ -166,7 +179,16 @@ export default function App() {
   const handleThemeChange = async (next: ThemeChoice) => {
     setThemeChoice(next)
     try {
-      await wailsVolumeClient.setPreferences({ theme: next })
+      await wailsVolumeClient.setPreferences({ theme: next, fontFamily: fontChoice })
+    } catch {
+      // Non-fatal preference persistence failure.
+    }
+  }
+
+  const handleFontChange = async (next: FontChoice) => {
+    setFontChoice(next)
+    try {
+      await wailsVolumeClient.setPreferences({ theme: themeChoice, fontFamily: next })
     } catch {
       // Non-fatal preference persistence failure.
     }
@@ -284,8 +306,17 @@ export default function App() {
 
   const grouped = useMemo(() => groupVolumes(volumes), [volumes])
 
+  const activeFontStack = FONT_STACKS[fontChoice]
+
   return (
-    <FluentProvider theme={activeTheme} className={styles.root}>
+    <FluentProvider
+      theme={activeTheme}
+      className={styles.root}
+      style={{
+        fontFamily: activeFontStack,
+        ['--fontFamilyBase' as string]: activeFontStack,
+      }}
+    >
       <div className={styles.container}>
         <header className={styles.header}>
           <div>
@@ -295,6 +326,25 @@ export default function App() {
             </div>
           </div>
           <div className={styles.headerActions}>
+            <Dropdown
+              aria-label="Font"
+              style={{ minWidth: 130 }}
+              value={
+                fontChoice === 'consolas'
+                  ? 'Consolas'
+                  : fontChoice === 'segoe'
+                    ? 'Segoe UI'
+                    : 'Cascadia Code'
+              }
+              selectedOptions={[fontChoice]}
+              onOptionSelect={(_, data) =>
+                void handleFontChange((data.optionValue as FontChoice) || 'consolas')
+              }
+            >
+              <Option value="consolas">Consolas</Option>
+              <Option value="segoe">Segoe UI</Option>
+              <Option value="cascadia">Cascadia Code</Option>
+            </Dropdown>
             <Dropdown
               aria-label={STRINGS.themeLabel}
               value={

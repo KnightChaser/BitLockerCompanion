@@ -14,6 +14,11 @@ export class Preferences {
      */
     "theme": string;
 
+    /**
+     * "consolas", "segoe", "cascadia"
+     */
+    "fontFamily"?: string;
+
     /** Creates a new Preferences instance. */
     constructor($$source: Partial<Preferences> = {}) {
         if (!("theme" in $$source)) {

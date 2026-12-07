@@ -15,7 +15,8 @@ import (
 
 // Preferences holds non-secret UI preferences.
 type Preferences struct {
-	Theme string `json:"theme"` // "system", "light", "dark"
+	Theme      string `json:"theme"`                // "system", "light", "dark"
+	FontFamily string `json:"fontFamily,omitempty"` // "consolas", "segoe", "cascadia"
 }
 
 // AppService exposes the narrow, allowlisted Wails v3 bindings to the frontend.
@@ -43,7 +44,7 @@ func NewAppServiceWithDiagnostics(svc *volume.Service, diag diagnostics.Provider
 func newAppServiceWithPath(svc *volume.Service, prefPath string) *AppService {
 	a := &AppService{
 		svc:      svc,
-		prefs:    Preferences{Theme: "system"},
+		prefs:    Preferences{Theme: "system", FontFamily: "consolas"},
 		prefPath: prefPath,
 	}
 	a.loadPreferences()
@@ -130,6 +131,13 @@ func (a *AppService) SetPreferences(p Preferences) error {
 	default:
 		return errors.New("invalid theme preference")
 	}
+	switch p.FontFamily {
+	case "":
+		p.FontFamily = "consolas"
+	case "consolas", "segoe", "cascadia":
+	default:
+		return errors.New("invalid font preference")
+	}
 
 	a.mu.Lock()
 	a.prefs = p
@@ -162,7 +170,10 @@ func (a *AppService) loadPreferences() {
 		return
 	}
 	if p.Theme == "system" || p.Theme == "light" || p.Theme == "dark" {
-		a.prefs = p
+		a.prefs.Theme = p.Theme
+	}
+	if p.FontFamily == "consolas" || p.FontFamily == "segoe" || p.FontFamily == "cascadia" {
+		a.prefs.FontFamily = p.FontFamily
 	}
 }
 

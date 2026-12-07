@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -44,7 +45,7 @@ func NewAppServiceWithDiagnostics(svc *volume.Service, diag diagnostics.Provider
 func newAppServiceWithPath(svc *volume.Service, prefPath string) *AppService {
 	a := &AppService{
 		svc:      svc,
-		prefs:    Preferences{Theme: "system", FontFamily: "consolas"},
+		prefs:    Preferences{Theme: "system", FontFamily: "Consolas"},
 		prefPath: prefPath,
 	}
 	a.loadPreferences()
@@ -117,6 +118,11 @@ func (a *AppService) UnlockWithRecoveryPassword(volumeID string, secret string) 
 	return a.svc.UnlockWithRecoveryPassword(ctx, volumeID, secret)
 }
 
+// ListSystemFonts returns a sorted list of installed Windows font family names.
+func (a *AppService) ListSystemFonts() []string {
+	return listInstalledFonts()
+}
+
 // GetPreferences returns the current non-secret UI preferences.
 func (a *AppService) GetPreferences() Preferences {
 	a.mu.RLock()
@@ -131,11 +137,9 @@ func (a *AppService) SetPreferences(p Preferences) error {
 	default:
 		return errors.New("invalid theme preference")
 	}
-	switch p.FontFamily {
-	case "":
-		p.FontFamily = "consolas"
-	case "consolas", "segoe", "cascadia":
-	default:
+	if p.FontFamily == "" {
+		p.FontFamily = "Consolas"
+	} else if len(p.FontFamily) > 100 || strings.ContainsAny(p.FontFamily, "\r\n\";<>") {
 		return errors.New("invalid font preference")
 	}
 
@@ -172,7 +176,7 @@ func (a *AppService) loadPreferences() {
 	if p.Theme == "system" || p.Theme == "light" || p.Theme == "dark" {
 		a.prefs.Theme = p.Theme
 	}
-	if p.FontFamily == "consolas" || p.FontFamily == "segoe" || p.FontFamily == "cascadia" {
+	if p.FontFamily != "" && !strings.ContainsAny(p.FontFamily, "\r\n\";<>") {
 		a.prefs.FontFamily = p.FontFamily
 	}
 }

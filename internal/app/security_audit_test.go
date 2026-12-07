@@ -21,6 +21,7 @@ func TestAppServiceMethodAllowlist(t *testing.T) {
 		"UnlockWithRecoveryPassword": true,
 		"GetPreferences":             true,
 		"SetPreferences":             true,
+		"ListSystemFonts":            true,
 	}
 
 	typ := reflect.TypeOf(&AppService{})

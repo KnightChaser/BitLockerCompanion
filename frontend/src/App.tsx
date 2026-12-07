@@ -43,13 +43,6 @@ import { STRINGS } from './strings'
 import { groupVolumes } from './utils/volumeFormat'
 
 type ThemeChoice = 'system' | 'light' | 'dark'
-type FontChoice = 'consolas' | 'segoe' | 'cascadia'
-
-const FONT_STACKS: Record<FontChoice, string> = {
-  consolas: 'Consolas, "Cascadia Mono", monospace',
-  segoe: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif',
-  cascadia: '"Cascadia Code", Consolas, monospace',
-}
 
 const useStyles = makeStyles({
   root: {
@@ -106,7 +99,8 @@ export default function App() {
   const [closingApps, setClosingApps] = useState(false)
   const scanGenRef = useRef(0)
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system')
-  const [fontChoice, setFontChoice] = useState<FontChoice>('consolas')
+  const [fontChoice, setFontChoice] = useState<string>('Consolas')
+  const [systemFonts, setSystemFonts] = useState<string[]>(['Consolas'])
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [systemDark, setSystemDark] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return true
@@ -145,8 +139,16 @@ export default function App() {
         if (p.theme === 'light' || p.theme === 'dark' || p.theme === 'system') {
           setThemeChoice(p.theme)
         }
-        if (p.fontFamily === 'consolas' || p.fontFamily === 'segoe' || p.fontFamily === 'cascadia') {
+        if (p.fontFamily) {
           setFontChoice(p.fontFamily)
+        }
+      })
+      .catch(() => {})
+    void wailsVolumeClient
+      .listSystemFonts()
+      .then((fonts) => {
+        if (fonts && fonts.length > 0) {
+          setSystemFonts(fonts)
         }
       })
       .catch(() => {})
@@ -193,7 +195,7 @@ export default function App() {
     }
   }
 
-  const handleFontChange = async (next: FontChoice) => {
+  const handleFontChange = async (next: string) => {
     setFontChoice(next)
     try {
       await wailsVolumeClient.setPreferences({ theme: themeChoice, fontFamily: next })
@@ -314,7 +316,7 @@ export default function App() {
 
   const grouped = useMemo(() => groupVolumes(volumes), [volumes])
 
-  const activeFontStack = FONT_STACKS[fontChoice]
+  const activeFontStack = `"${fontChoice}", Consolas, system-ui, sans-serif`
 
   return (
     <FluentProvider
@@ -490,21 +492,17 @@ export default function App() {
                 <Field label="Font">
                   <Dropdown
                     aria-label="Font"
-                    value={
-                      fontChoice === 'consolas'
-                        ? 'Consolas'
-                        : fontChoice === 'segoe'
-                          ? 'Segoe UI'
-                          : 'Cascadia Code'
-                    }
+                    value={fontChoice}
                     selectedOptions={[fontChoice]}
                     onOptionSelect={(_, data) =>
-                      void handleFontChange((data.optionValue as FontChoice) || 'consolas')
+                      void handleFontChange(data.optionValue || 'Consolas')
                     }
                   >
-                    <Option value="consolas">Consolas</Option>
-                    <Option value="segoe">Segoe UI</Option>
-                    <Option value="cascadia">Cascadia Code</Option>
+                    {systemFonts.map((f) => (
+                      <Option key={f} value={f}>
+                        {f}
+                      </Option>
+                    ))}
                   </Dropdown>
                 </Field>
                 <Field label={STRINGS.themeLabel}>

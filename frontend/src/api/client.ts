@@ -22,6 +22,7 @@ export interface VolumeClient {
   unlockWithRecoveryPassword(volumeID: string, secret: string): Promise<OperationResult>
   getPreferences(): Promise<Preferences>
   setPreferences(p: Preferences): Promise<void>
+  listSystemFonts(): Promise<string[]>
 }
 
 export const wailsVolumeClient: VolumeClient = {
@@ -38,4 +39,5 @@ export const wailsVolumeClient: VolumeClient = {
     AppService.UnlockWithRecoveryPassword(volumeID, secret),
   getPreferences: () => AppService.GetPreferences(),
   setPreferences: (p) => AppService.SetPreferences(p),
+  listSystemFonts: () => AppService.ListSystemFonts(),
 }

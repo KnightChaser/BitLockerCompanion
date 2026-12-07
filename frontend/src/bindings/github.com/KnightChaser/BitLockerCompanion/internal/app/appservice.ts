@@ -47,11 +47,20 @@ export function GetPreferences(): $CancellablePromise<$models.Preferences> {
 }
 
 /**
+ * ListSystemFonts returns a sorted list of installed Windows font family names.
+ */
+export function ListSystemFonts(): $CancellablePromise<string[]> {
+    return $Call.ByID(2881689196).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
+/**
  * ListVolumes returns the current local volume snapshots.
  */
 export function ListVolumes(): $CancellablePromise<volume$0.VolumeSnapshot[]> {
     return $Call.ByID(766201398).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType4($result);
     });
 }
 
@@ -69,7 +78,7 @@ export function LockVolume(volumeID: string): $CancellablePromise<volume$0.Opera
  */
 export function RefreshVolumes(): $CancellablePromise<volume$0.VolumeSnapshot[]> {
     return $Call.ByID(316180357).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType4($result);
     });
 }
 
@@ -79,7 +88,7 @@ export function RefreshVolumes(): $CancellablePromise<volume$0.VolumeSnapshot[]>
  */
 export function RequestGracefulClose(targets: diagnostics$0.CloseTarget[]): $CancellablePromise<diagnostics$0.CloseResult[]> {
     return $Call.ByID(2560839913, targets).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -88,7 +97,7 @@ export function RequestGracefulClose(targets: diagnostics$0.CloseTarget[]): $Can
  */
 export function ScanVolumeDiagnostics(volumeID: string, mountPoint: string): $CancellablePromise<diagnostics$0.DiagnosticReport> {
     return $Call.ByID(4049567884, volumeID, mountPoint).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType7($result);
     });
 }
 
@@ -120,8 +129,9 @@ export function UnlockWithRecoveryPassword(volumeID: string, secret: string): $C
 // Private type creation functions
 const $$createType0 = volume$0.OperationResult.createFrom;
 const $$createType1 = $models.Preferences.createFrom;
-const $$createType2 = volume$0.VolumeSnapshot.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = diagnostics$0.CloseResult.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = diagnostics$0.DiagnosticReport.createFrom;
+const $$createType2 = $Create.Array($Create.Any);
+const $$createType3 = volume$0.VolumeSnapshot.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = diagnostics$0.CloseResult.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = diagnostics$0.DiagnosticReport.createFrom;

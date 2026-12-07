@@ -140,8 +140,55 @@ type VolumeSnapshot struct {
 	EligibilityReason    string                  `json:"eligibilityReason,omitempty"`
 }
 
-// VolumeProvider is the read-only storage and BitLocker enumeration interface.
+// OperationType identifies a v1 volume operation.
+type OperationType string
+
+const (
+	OpLock                   OperationType = "lock"
+	OpUnlockPassphrase       OperationType = "unlock_passphrase"
+	OpUnlockRecoveryPassword OperationType = "unlock_recovery_password"
+)
+
+// ResultCategory classifies operation outcomes without leaking secrets.
+type ResultCategory string
+
+const (
+	ResultSuccess                ResultCategory = "success"
+	ResultAlreadyInTargetState   ResultCategory = "already_in_target_state"
+	ResultNotEligible            ResultCategory = "not_eligible"
+	ResultInvalidCredential      ResultCategory = "invalid_credential"
+	ResultUnsupportedProtector   ResultCategory = "unsupported_protector"
+	ResultVolumeBusy             ResultCategory = "volume_busy"
+	ResultAccessDenied           ResultCategory = "access_denied"
+	ResultRemovedOrIDChanged     ResultCategory = "removed_or_identity_changed"
+	ResultProviderUnavailable    ResultCategory = "provider_unavailable"
+	ResultTimeoutOutcomeUnknown  ResultCategory = "timeout_or_outcome_unknown"
+	ResultOtherError             ResultCategory = "other_error"
+)
+
+// OperationResult is the safe, non-secret result of a Lock/Unlock request.
+type OperationResult struct {
+	Operation  OperationType   `json:"operation"`
+	VolumeID   string          `json:"volumeId"`
+	Category   ResultCategory  `json:"category"`
+	Message    string          `json:"message"`
+	ReturnCode *uint32         `json:"returnCode,omitempty"`
+	HRESULT    *uint32         `json:"hresult,omitempty"`
+	Snapshot   *VolumeSnapshot `json:"snapshot,omitempty"`
+}
+
+// ProviderCallResult represents the low-level COM/WMI result of a provider call.
+type ProviderCallResult struct {
+	ReturnCode uint32
+	HRESULT    uint32
+	Err        error
+}
+
+// VolumeProvider is the storage and BitLocker interface (read-only + 3 allowlisted mutations).
 type VolumeProvider interface {
 	ListVolumes(ctx context.Context) ([]VolumeSnapshot, error)
+	LockVolume(ctx context.Context, volumeID string) ProviderCallResult
+	UnlockWithPassphrase(ctx context.Context, volumeID string, passphrase string) ProviderCallResult
+	UnlockWithNumericalPassword(ctx context.Context, volumeID string, recoveryPassword string) ProviderCallResult
 	Close() error
 }

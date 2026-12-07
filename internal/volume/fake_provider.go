@@ -10,6 +10,10 @@ type FakeProvider struct {
 	mu        sync.RWMutex
 	snapshots []VolumeSnapshot
 	err       error
+
+	OnLock                      func(ctx context.Context, volumeID string) ProviderCallResult
+	OnUnlockWithPassphrase      func(ctx context.Context, volumeID, passphrase string) ProviderCallResult
+	OnUnlockWithNumericalPass   func(ctx context.Context, volumeID, recoveryPassword string) ProviderCallResult
 }
 
 // NewFakeProvider creates a FakeProvider initialized with a copy of snapshots.
@@ -42,6 +46,30 @@ func (f *FakeProvider) ListVolumes(ctx context.Context) ([]VolumeSnapshot, error
 	cp := make([]VolumeSnapshot, len(f.snapshots))
 	copy(cp, f.snapshots)
 	return cp, nil
+}
+
+// LockVolume invokes the configured OnLock hook or returns success.
+func (f *FakeProvider) LockVolume(ctx context.Context, volumeID string) ProviderCallResult {
+	if f.OnLock != nil {
+		return f.OnLock(ctx, volumeID)
+	}
+	return ProviderCallResult{}
+}
+
+// UnlockWithPassphrase invokes the configured OnUnlockWithPassphrase hook or returns success.
+func (f *FakeProvider) UnlockWithPassphrase(ctx context.Context, volumeID string, passphrase string) ProviderCallResult {
+	if f.OnUnlockWithPassphrase != nil {
+		return f.OnUnlockWithPassphrase(ctx, volumeID, passphrase)
+	}
+	return ProviderCallResult{}
+}
+
+// UnlockWithNumericalPassword invokes the configured OnUnlockWithNumericalPass hook or returns success.
+func (f *FakeProvider) UnlockWithNumericalPassword(ctx context.Context, volumeID string, recoveryPassword string) ProviderCallResult {
+	if f.OnUnlockWithNumericalPass != nil {
+		return f.OnUnlockWithNumericalPass(ctx, volumeID, recoveryPassword)
+	}
+	return ProviderCallResult{}
 }
 
 // Close is a no-op for FakeProvider.

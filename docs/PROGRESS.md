@@ -160,3 +160,14 @@
   - Updated `frontend/src/api/client.ts`, `frontend/src/components/LockFailureDialog.tsx`, `frontend/src/App.tsx`, and regenerated `frontend/src/bindings/`.
 - **Tests:** `go test -v ./internal/diagnostics/...` passed (9/9, including `TestClassifyCloseEligibility` and `TestRequestGracefulCloseIdentityMismatchAndHeadless`); `npm test` (4/4) and `npm run build` passed; `go build -tags production` passed.
 - **Next Task:** Incremental Task 07 — Native Windows toast notifications.
+
+## Incremental Task 07 — Native Windows toast notifications (2026-12-08)
+- **Status:** COMPLETE (unit tests passing; live Windows 11 Notification Center visual check pending interactive desktop verification)
+- **Decisions:**
+  - Implemented `notify.Service` (`internal/notify/service.go`) with `OperationID` deduplication, `ShowNotifications` preference (default `true`), strict verified-transition gating (`Verified && ResultSuccess && !Discrepancy`), and error isolation.
+  - Implemented `WindowsTrayNotifier` (`internal/notify/windows_notify.go`) using `shell32.dll!Shell_NotifyIconW` (`NIF_INFO`), which works natively from elevated (`requireAdministrator`) processes where Windows App SDK `AppNotificationManager` is unsupported.
+- **Changes:**
+  - Created `internal/notify/service.go`, `windows_notify.go`, `notify_test.go`.
+  - Updated `internal/app/service.go`, `main.go`, and regenerated `frontend/src/bindings/`.
+- **Tests:** `go test -v ./internal/notify/... ./internal/app/... ./internal/volume/... ./internal/tray/... ./internal/lifecycle/...` passed; `npm test` (4/4) and `npm run build` passed; `go build -tags production` passed.
+- **Next Task:** Incremental Task 08 — Integration, regression and distribution validation.

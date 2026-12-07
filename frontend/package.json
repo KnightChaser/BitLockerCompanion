@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "test": "node --experimental-strip-types --test src/utils/volumeFormat.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fluentui/react-components": "^9.56.3",
     "@fluentui/react-icons": "^2.0.265",
+    "@wailsio/runtime": "^3.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

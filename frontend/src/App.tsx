@@ -1,13 +1,29 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  FluentProvider,
-  webLightTheme,
-  Title2,
   Body1,
-  Card,
+  Button,
+  Dropdown,
+  FluentProvider,
+  MessageBar,
+  MessageBarBody,
+  Option,
+  Spinner,
+  Subtitle1,
+  Title2,
   makeStyles,
   tokens,
+  webDarkTheme,
+  webLightTheme,
 } from '@fluentui/react-components'
-import { ShieldLockRegular } from '@fluentui/react-icons'
+import { ArrowClockwiseRegular } from '@fluentui/react-icons'
+import type { VolumeSnapshot } from './bindings/github.com/KnightChaser/BitLockerCompanion/internal/volume/models'
+import { wailsVolumeClient } from './api/client'
+import { UnlockDialog } from './components/UnlockDialog'
+import { VolumeCard } from './components/VolumeCard'
+import { STRINGS } from './strings'
+import { groupVolumes } from './utils/volumeFormat'
+
+type ThemeChoice = 'system' | 'light' | 'dark'
 
 const useStyles = makeStyles({
   root: {
@@ -17,31 +33,258 @@ const useStyles = makeStyles({
     boxSizing: 'border-box',
     fontFamily: '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif',
   },
-  card: {
-    maxWidth: '520px',
-    borderRadius: '8px',
-    padding: tokens.spacingHorizontalL,
+  container: {
+    maxWidth: '860px',
+    margin: '0 auto',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalL,
   },
   header: {
     display: 'flex',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
     gap: tokens.spacingHorizontalM,
-    marginBottom: tokens.spacingVerticalS,
+    flexWrap: 'wrap',
+  },
+  headerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+  },
+  section: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalS,
   },
 })
 
 export default function App() {
   const styles = useStyles()
+  const [volumes, setVolumes] = useState<VolumeSnapshot[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [pendingVolumeID, setPendingVolumeID] = useState<string | null>(null)
+  const [errorBanner, setErrorBanner] = useState<string | null>(null)
+  const [unlockTarget, setUnlockTarget] = useState<VolumeSnapshot | null>(null)
+  const [unlockError, setUnlockError] = useState<string | null>(null)
+  const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system')
+  const [systemDark, setSystemDark] = useState(() =>
+    window.matchMedia('(prefers-color-scheme: dark)').matches,
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  const loadVolumes = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true)
+    else setLoading(true)
+    try {
+      const list = isRefresh
+        ? await wailsVolumeClient.refreshVolumes()
+        : await wailsVolumeClient.listVolumes()
+      setVolumes(list ?? [])
+      setErrorBanner(null)
+    } catch {
+      setErrorBanner(`${STRINGS.unavailable}. ${STRINGS.retryGuidance}`)
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void wailsVolumeClient
+      .getPreferences()
+      .then((p) => {
+        if (p.theme === 'light' || p.theme === 'dark' || p.theme === 'system') {
+          setThemeChoice(p.theme)
+        }
+      })
+      .catch(() => {})
+    void loadVolumes(false)
+  }, [loadVolumes])
+
+  // Close unlock dialog safely if target volume was removed.
+  useEffect(() => {
+    if (unlockTarget && !volumes.some((v) => v.volumeId === unlockTarget.volumeId)) {
+      setUnlockTarget(null)
+      setUnlockError(null)
+    }
+  }, [volumes, unlockTarget])
+
+  const handleThemeChange = async (next: ThemeChoice) => {
+    setThemeChoice(next)
+    try {
+      await wailsVolumeClient.setPreferences({ theme: next })
+    } catch {
+      // Non-fatal preference persistence failure.
+    }
+  }
+
+  const handleLock = async (volumeID: string) => {
+    setPendingVolumeID(volumeID)
+    setErrorBanner(null)
+    try {
+      const res = await wailsVolumeClient.lockVolume(volumeID)
+      if (res.category !== 'success' && res.category !== 'already_in_target_state') {
+        setErrorBanner(res.message)
+      }
+      await loadVolumes(true)
+    } finally {
+      setPendingVolumeID(null)
+    }
+  }
+
+  const handleUnlockSubmit = async (
+    volumeID: string,
+    mode: 'passphrase' | 'recovery',
+    secret: string,
+  ) => {
+    setPendingVolumeID(volumeID)
+    setUnlockError(null)
+    try {
+      const res =
+        mode === 'passphrase'
+          ? await wailsVolumeClient.unlockWithPassphrase(volumeID, secret)
+          : await wailsVolumeClient.unlockWithRecoveryPassword(volumeID, secret)
+      if (res.category === 'success' || res.category === 'already_in_target_state') {
+        setUnlockTarget(null)
+        setUnlockError(null)
+        await loadVolumes(true)
+      } else {
+        setUnlockError(res.message)
+      }
+    } finally {
+      setPendingVolumeID(null)
+    }
+  }
+
+  const activeTheme = useMemo(() => {
+    if (themeChoice === 'dark') return webDarkTheme
+    if (themeChoice === 'light') return webLightTheme
+    return systemDark ? webDarkTheme : webLightTheme
+  }, [themeChoice, systemDark])
+
+  const grouped = useMemo(() => groupVolumes(volumes), [volumes])
 
   return (
-    <FluentProvider theme={webLightTheme} className={styles.root}>
-      <Card className={styles.card}>
-        <div className={styles.header}>
-          <ShieldLockRegular fontSize={28} />
-          <Title2>BitLocker Companion</Title2>
-        </div>
-        <Body1>Toolchain &amp; feasibility baseline (Task 01)</Body1>
-      </Card>
+    <FluentProvider theme={activeTheme} className={styles.root}>
+      <div className={styles.container}>
+        <header className={styles.header}>
+          <div>
+            <Title2 as="h1">{STRINGS.appTitle}</Title2>
+            <div>
+              <Body1>{STRINGS.appSubtitle}</Body1>
+            </div>
+          </div>
+          <div className={styles.headerActions}>
+            <Dropdown
+              aria-label={STRINGS.themeLabel}
+              value={
+                themeChoice === 'system'
+                  ? STRINGS.themeSystem
+                  : themeChoice === 'light'
+                    ? STRINGS.themeLight
+                    : STRINGS.themeDark
+              }
+              selectedOptions={[themeChoice]}
+              onOptionSelect={(_, data) =>
+                void handleThemeChange((data.optionValue as ThemeChoice) || 'system')
+              }
+            >
+              <Option value="system">{STRINGS.themeSystem}</Option>
+              <Option value="light">{STRINGS.themeLight}</Option>
+              <Option value="dark">{STRINGS.themeDark}</Option>
+            </Dropdown>
+            <Button
+              appearance="secondary"
+              icon={<ArrowClockwiseRegular />}
+              disabled={refreshing || loading}
+              onClick={() => void loadVolumes(true)}
+            >
+              {refreshing ? STRINGS.refreshing : STRINGS.refresh}
+            </Button>
+          </div>
+        </header>
+
+        {errorBanner && (
+          <MessageBar intent="error">
+            <MessageBarBody>{errorBanner}</MessageBarBody>
+          </MessageBar>
+        )}
+
+        {loading ? (
+          <Spinner label={STRINGS.loading} />
+        ) : volumes.length === 0 ? (
+          <Body1>{STRINGS.empty}</Body1>
+        ) : (
+          <>
+            {grouped.data.length > 0 && (
+              <section className={styles.section}>
+                <Subtitle1 as="h2">{STRINGS.sectionData}</Subtitle1>
+                {grouped.data.map((v) => (
+                  <VolumeCard
+                    key={v.volumeId}
+                    volume={v}
+                    pending={pendingVolumeID === v.volumeId}
+                    onLock={(id) => void handleLock(id)}
+                    onUnlockClick={(vol) => {
+                      setUnlockError(null)
+                      setUnlockTarget(vol)
+                    }}
+                  />
+                ))}
+              </section>
+            )}
+
+            {grouped.system.length > 0 && (
+              <section className={styles.section}>
+                <Subtitle1 as="h2">{STRINGS.sectionSystem}</Subtitle1>
+                {grouped.system.map((v) => (
+                  <VolumeCard
+                    key={v.volumeId}
+                    volume={v}
+                    pending={pendingVolumeID === v.volumeId}
+                    onLock={(id) => void handleLock(id)}
+                    onUnlockClick={() => {}}
+                  />
+                ))}
+              </section>
+            )}
+
+            {grouped.other.length > 0 && (
+              <section className={styles.section}>
+                <Subtitle1 as="h2">{STRINGS.sectionOther}</Subtitle1>
+                {grouped.other.map((v) => (
+                  <VolumeCard
+                    key={v.volumeId}
+                    volume={v}
+                    pending={pendingVolumeID === v.volumeId}
+                    onLock={(id) => void handleLock(id)}
+                    onUnlockClick={() => {}}
+                  />
+                ))}
+              </section>
+            )}
+          </>
+        )}
+
+        <UnlockDialog
+          volume={unlockTarget}
+          submitting={unlockTarget !== null && pendingVolumeID === unlockTarget.volumeId}
+          errorMessage={unlockError}
+          onCancel={() => {
+            setUnlockTarget(null)
+            setUnlockError(null)
+          }}
+          onSubmit={handleUnlockSubmit}
+        />
+      </div>
     </FluentProvider>
   )
 }

@@ -16,6 +16,7 @@ import {
   webLightTheme,
 } from '@fluentui/react-components'
 import { ArrowClockwiseRegular } from '@fluentui/react-icons'
+import { Events } from '@wailsio/runtime'
 import type { VolumeSnapshot } from './bindings/github.com/KnightChaser/BitLockerCompanion/internal/volume/models'
 import { wailsVolumeClient } from './api/client'
 import { UnlockDialog } from './components/UnlockDialog'
@@ -108,6 +109,29 @@ export default function App() {
       .catch(() => {})
     void loadVolumes(false)
   }, [loadVolumes])
+
+  // Refresh on window focus.
+  useEffect(() => {
+    const onFocus = () => void loadVolumes(true)
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [loadVolumes])
+
+  // Route tray "Unlock D:…" action to UnlockDialog.
+  useEffect(() => {
+    const cancel = Events.On('tray:unlock', (ev: { data?: unknown }) => {
+      const volID = typeof ev?.data === 'string' ? ev.data : ''
+      if (!volID) return
+      const target = volumes.find((v) => v.volumeId === volID)
+      if (target) {
+        setUnlockError(null)
+        setUnlockTarget(target)
+      }
+    })
+    return () => {
+      if (typeof cancel === 'function') cancel()
+    }
+  }, [volumes])
 
   // Close unlock dialog safely if target volume was removed.
   useEffect(() => {

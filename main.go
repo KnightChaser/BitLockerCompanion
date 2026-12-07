@@ -1,19 +1,33 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"log"
+	"sync/atomic"
+	"time"
 
 	"github.com/KnightChaser/BitLockerCompanion/internal/app"
+	"github.com/KnightChaser/BitLockerCompanion/internal/lifecycle"
+	"github.com/KnightChaser/BitLockerCompanion/internal/tray"
 	"github.com/KnightChaser/BitLockerCompanion/internal/volume"
 	"github.com/KnightChaser/BitLockerCompanion/internal/wmi"
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
 func main() {
+	releaseMutex, alreadyRunning, err := lifecycle.AcquireSingleInstance(`Local\BitLockerCompanion_SingleInstance`)
+	if err == nil {
+		if alreadyRunning {
+			return
+		}
+		defer releaseMutex()
+	}
+
 	adapter := wmi.NewAdapter()
 	defer func() {
 		_ = adapter.Close()
@@ -33,13 +47,58 @@ func main() {
 		},
 	})
 
-	wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
+	mainWin := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "BitLocker Companion",
 		Width:     760,
 		Height:    560,
 		MinWidth:  500,
 		MinHeight: 420,
 	})
+
+	var quitting atomic.Bool
+	var visible atomic.Bool
+	visible.Store(true)
+
+	trayMgr := tray.NewManager(
+		wailsApp,
+		mainWin,
+		volSvc,
+		func() { visible.Store(true) },
+		func() {
+			quitting.Store(true)
+			wailsApp.Quit()
+		},
+	)
+
+	mainWin.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if !quitting.Load() && trayMgr.Available() {
+			visible.Store(false)
+			mainWin.Hide()
+			e.Cancel()
+		}
+	})
+
+	stopPoll := make(chan struct{})
+	defer close(stopPoll)
+	go func() {
+		for {
+			interval := 15 * time.Second
+			if visible.Load() {
+				interval = 5 * time.Second
+			}
+			select {
+			case <-stopPoll:
+				return
+			case <-time.After(interval):
+				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+				vols, err := volSvc.ListVolumes(ctx)
+				cancel()
+				if err == nil {
+					trayMgr.Update(vols)
+				}
+			}
+		}
+	}()
 
 	if err := wailsApp.Run(); err != nil {
 		log.Fatal(err)

@@ -4,6 +4,7 @@
 export {
     ActionEligibility,
     BitLockerDetectionState,
+    BlockingProcess,
     ConversionStatus,
     DriveType,
     EncryptionMethod,

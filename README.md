@@ -33,7 +33,7 @@ go build -tags production -ldflags "-s -w -H windowsgui" -o build/BitLockerCompa
 
 ## Release Artifact
 - **Executable:** `build/BitLockerCompanion.exe` (unsigned; Windows SmartScreen may display an unrecognized-app warning)
-- **SHA-256:** `4DC7EA26726F87CBA35D6DC30A49727DAC3B86F258EB569CB6154CC5986C02E1`
+- **SHA-256:** `B13E54F3FBC788E143B3840E1BDCAD8E9BCB18F35D02AA79F635CC800157110E`
 
 ## Usage & Limitations
 - **Read-Only OS Volume:** The running OS volume is always read-only.

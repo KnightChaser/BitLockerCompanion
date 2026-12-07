@@ -18,7 +18,10 @@ import {
 } from '@fluentui/react-components'
 import { ArrowClockwiseRegular, DismissRegular } from '@fluentui/react-icons'
 import { Events } from '@wailsio/runtime'
-import type { VolumeSnapshot } from './bindings/github.com/KnightChaser/BitLockerCompanion/internal/volume/models'
+import type {
+  BlockingProcess,
+  VolumeSnapshot,
+} from './bindings/github.com/KnightChaser/BitLockerCompanion/internal/volume/models'
 import { wailsVolumeClient } from './api/client'
 import { UnlockDialog } from './components/UnlockDialog'
 import { VolumeCard } from './components/VolumeCard'
@@ -69,6 +72,7 @@ export default function App() {
   const [pendingVolumeID, setPendingVolumeID] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [blockingProcesses, setBlockingProcesses] = useState<BlockingProcess[]>([])
   const [unlockTarget, setUnlockTarget] = useState<VolumeSnapshot | null>(null)
   const [unlockError, setUnlockError] = useState<string | null>(null)
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system')
@@ -155,10 +159,12 @@ export default function App() {
   const handleLock = async (volumeID: string) => {
     setPendingVolumeID(volumeID)
     setActionError(null)
+    setBlockingProcesses([])
     try {
       const res = await wailsVolumeClient.lockVolume(volumeID)
       if (res.category !== 'success' && res.category !== 'already_in_target_state') {
         setActionError(res.message)
+        setBlockingProcesses(res.blockingProcesses ?? [])
       }
       await loadVolumes(true)
     } catch {
@@ -248,14 +254,28 @@ export default function App() {
 
         {actionError && (
           <MessageBar intent="error">
-            <MessageBarBody>{actionError}</MessageBarBody>
+            <MessageBarBody>
+              <div>{actionError}</div>
+              {blockingProcesses.length > 0 && (
+                <ul style={{ margin: '6px 0 0 18px', padding: 0 }}>
+                  {blockingProcesses.map((p) => (
+                    <li key={`${p.pid}-${p.path}`}>
+                      <strong>{p.name}</strong> (PID {p.pid}) — {p.path}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </MessageBarBody>
             <MessageBarActions
               containerAction={
                 <Button
                   appearance="transparent"
                   aria-label="Dismiss"
                   icon={<DismissRegular />}
-                  onClick={() => setActionError(null)}
+                  onClick={() => {
+                    setActionError(null)
+                    setBlockingProcesses([])
+                  }}
                 />
               }
             />

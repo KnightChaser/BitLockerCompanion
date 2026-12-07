@@ -34,6 +34,7 @@ func main() {
 	}()
 
 	volSvc := volume.NewService(adapter)
+	volSvc.SetProcessFinder(wmi.WindowsProcessFinder{})
 	appSvc := app.NewAppService(volSvc)
 
 	wailsApp := application.New(application.Options{

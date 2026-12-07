@@ -41,6 +41,38 @@ export enum BitLockerDetectionState {
 };
 
 /**
+ * BlockingProcess describes a running application using a drive that prevented locking.
+ */
+export class BlockingProcess {
+    "pid": number;
+    "name": string;
+    "path": string;
+
+    /** Creates a new BlockingProcess instance. */
+    constructor($$source: Partial<BlockingProcess> = {}) {
+        if (!("pid" in $$source)) {
+            this["pid"] = 0;
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BlockingProcess instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BlockingProcess {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new BlockingProcess($$parsedSource as Partial<BlockingProcess>);
+    }
+}
+
+/**
  * ConversionStatus represents Win32_EncryptableVolume.GetConversionStatus values.
  */
 export enum ConversionStatus {
@@ -172,6 +204,7 @@ export class OperationResult {
     "returnCode"?: number | null;
     "hresult"?: number | null;
     "snapshot"?: VolumeSnapshot | null;
+    "blockingProcesses"?: BlockingProcess[];
 
     /** Creates a new OperationResult instance. */
     constructor($$source: Partial<OperationResult> = {}) {
@@ -196,9 +229,13 @@ export class OperationResult {
      */
     static createFrom($$source: any = {}): OperationResult {
         const $$createField6_0 = $$createType1;
+        const $$createField7_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("snapshot" in $$parsedSource) {
             $$parsedSource["snapshot"] = $$createField6_0($$parsedSource["snapshot"]);
+        }
+        if ("blockingProcesses" in $$parsedSource) {
+            $$parsedSource["blockingProcesses"] = $$createField7_0($$parsedSource["blockingProcesses"]);
         }
         return new OperationResult($$parsedSource as Partial<OperationResult>);
     }
@@ -317,8 +354,8 @@ export class VolumeSnapshot {
      * Creates a new VolumeSnapshot instance from a string or object.
      */
     static createFrom($$source: any = {}): VolumeSnapshot {
-        const $$createField17_0 = $$createType2;
-        const $$createField19_0 = $$createType4;
+        const $$createField17_0 = $$createType4;
+        const $$createField19_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("protectorTypes" in $$parsedSource) {
             $$parsedSource["protectorTypes"] = $$createField17_0($$parsedSource["protectorTypes"]);
@@ -333,6 +370,8 @@ export class VolumeSnapshot {
 // Private type creation functions
 const $$createType0 = VolumeSnapshot.createFrom;
 const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = FieldError.createFrom;
-const $$createType4 = $Create.Array($$createType3);
+const $$createType2 = BlockingProcess.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = $Create.Array($Create.Any);
+const $$createType5 = FieldError.createFrom;
+const $$createType6 = $Create.Array($$createType5);

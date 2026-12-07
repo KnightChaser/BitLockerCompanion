@@ -166,15 +166,28 @@ const (
 	ResultOtherError             ResultCategory = "other_error"
 )
 
+// BlockingProcess describes a running application using a drive that prevented locking.
+type BlockingProcess struct {
+	PID  uint32 `json:"pid"`
+	Name string `json:"name"`
+	Path string `json:"path"`
+}
+
+// ProcessFinder discovers running applications whose executable or loaded modules reside on a drive.
+type ProcessFinder interface {
+	FindProcessesUsingDrive(driveLetter string) []BlockingProcess
+}
+
 // OperationResult is the safe, non-secret result of a Lock/Unlock request.
 type OperationResult struct {
-	Operation  OperationType   `json:"operation"`
-	VolumeID   string          `json:"volumeId"`
-	Category   ResultCategory  `json:"category"`
-	Message    string          `json:"message"`
-	ReturnCode *uint32         `json:"returnCode,omitempty"`
-	HRESULT    *uint32         `json:"hresult,omitempty"`
-	Snapshot   *VolumeSnapshot `json:"snapshot,omitempty"`
+	Operation         OperationType     `json:"operation"`
+	VolumeID          string            `json:"volumeId"`
+	Category          ResultCategory    `json:"category"`
+	Message           string            `json:"message"`
+	ReturnCode        *uint32           `json:"returnCode,omitempty"`
+	HRESULT           *uint32           `json:"hresult,omitempty"`
+	Snapshot          *VolumeSnapshot   `json:"snapshot,omitempty"`
+	BlockingProcesses []BlockingProcess `json:"blockingProcesses,omitempty"`
 }
 
 // ProviderCallResult represents the low-level COM/WMI result of a provider call.

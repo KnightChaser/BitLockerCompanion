@@ -8,6 +8,14 @@ import (
 	"testing"
 )
 
+type stubProcessFinder struct {
+	procs []BlockingProcess
+}
+
+func (s stubProcessFinder) FindProcessesUsingDrive(_ string) []BlockingProcess {
+	return s.procs
+}
+
 func makeTestSnapshot(id, drive string, isOS bool, lock LockStatus, elig ActionEligibility) VolumeSnapshot {
 	return VolumeSnapshot{
 		VolumeID:       id,
@@ -93,9 +101,15 @@ func TestServiceBusyAndInvalidCredentialNeverLeakSecret(t *testing.T) {
 	fp.OnLock = func(ctx context.Context, volumeID string) ProviderCallResult {
 		return ProviderCallResult{ReturnCode: 0x80070005}
 	}
+	svc.SetProcessFinder(stubProcessFinder{
+		procs: []BlockingProcess{{PID: 1234, Name: "app.exe", Path: `D:\Tools\app.exe`}},
+	})
 	openFilesRes := svc.LockVolume(context.Background(), "vol-1")
 	if openFilesRes.Category != ResultVolumeBusy || !strings.Contains(openFilesRes.Message, "close open files") {
 		t.Fatalf("0x80070005 lock result = %+v, want ResultVolumeBusy with close-open-files guidance", openFilesRes)
+	}
+	if len(openFilesRes.BlockingProcesses) != 1 || openFilesRes.BlockingProcesses[0].Name != "app.exe" {
+		t.Fatalf("BlockingProcesses = %+v, want app.exe", openFilesRes.BlockingProcesses)
 	}
 
 	badPass := "  synth-secret  "

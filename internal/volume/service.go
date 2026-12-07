@@ -8,9 +8,15 @@ import (
 
 // Service coordinates read-only enumeration and safe, serialized Lock/Unlock operations.
 type Service struct {
-	provider VolumeProvider
-	mu       sync.Mutex
-	inFlight map[string]bool
+	provider      VolumeProvider
+	processFinder ProcessFinder
+	mu            sync.Mutex
+	inFlight      map[string]bool
+}
+
+// SetProcessFinder configures an optional read-only ProcessFinder for busy-volume diagnostics.
+func (s *Service) SetProcessFinder(pf ProcessFinder) {
+	s.processFinder = pf
 }
 
 // NewService creates a Service backed by the given VolumeProvider.
@@ -185,13 +191,17 @@ func (s *Service) executeMutation(
 	if res.ReturnCode != 0 {
 		rc := res.ReturnCode
 		cat, msg := MapWMIReturnCode(rc)
-		return OperationResult{
+		out := OperationResult{
 			Operation:  op,
 			VolumeID:   volumeID,
 			Category:   cat,
 			Message:    msg,
 			ReturnCode: &rc,
 		}
+		if op == OpLock && cat == ResultVolumeBusy && s.processFinder != nil {
+			out.BlockingProcesses = s.processFinder.FindProcessesUsingDrive(snap.DriveLetter)
+		}
+		return out
 	}
 
 	// Postcondition verification: re-enumerate and confirm target lock state.

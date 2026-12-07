@@ -23,6 +23,7 @@ import type {
   OperationResult,
   VolumeSnapshot,
 } from '../bindings/github.com/KnightChaser/BitLockerCompanion/internal/volume/models'
+import { CopyableCode } from './CopyableCode'
 
 interface LockFailureDialogProps {
   volume: VolumeSnapshot | null
@@ -71,7 +72,9 @@ function OwnerRow({
             </span>
           }
         />
-        <Caption1>PID {owner.pid}</Caption1>
+        <Caption1>
+          PID <CopyableCode value={String(owner.pid)} />
+        </Caption1>
       </div>
       {owner.closeReason && (
         <div style={{ marginLeft: 28 }}>
@@ -79,9 +82,10 @@ function OwnerRow({
         </div>
       )}
       {visible.map((ev, idx) => (
-        <div key={`${ev.path}-${idx}`} style={{ marginLeft: 28, wordBreak: 'break-all' }}>
+        <div key={`${ev.path}-${idx}`} style={{ marginLeft: 28, marginTop: 2, wordBreak: 'break-all' }}>
           <Caption1>
-            {ev.path} ({ev.objectKind} · {ev.kind === 'observed_handle' ? 'observed' : ev.kind})
+            <CopyableCode value={ev.path} /> ({ev.objectKind} ·{' '}
+            {ev.kind === 'observed_handle' ? 'observed' : ev.kind})
           </Caption1>
         </div>
       ))}
@@ -113,12 +117,29 @@ export function LockFailureDialog({
   const [confirmingForce, setConfirmingForce] = useState(false)
   const [confirmingClose, setConfirmingClose] = useState(false)
   const [selectedKeys, setSelectedKeys] = useState<Record<string, boolean>>({})
+  const [hadOwners, setHadOwners] = useState(false)
+  const [readyToLock, setReadyToLock] = useState(false)
 
   useEffect(() => {
     setConfirmingForce(false)
     setConfirmingClose(false)
     setSelectedKeys({})
-  }, [result?.operationId, report?.capturedAt])
+    setHadOwners(false)
+    setReadyToLock(false)
+  }, [result?.operationId])
+
+  useEffect(() => {
+    setSelectedKeys({})
+    if (!scanning && report) {
+      const count = report.owners?.length ?? 0
+      if (count > 0) {
+        setHadOwners(true)
+        setReadyToLock(false)
+      } else if (hadOwners && count === 0) {
+        setReadyToLock(true)
+      }
+    }
+  }, [scanning, report, hadOwners])
 
   const open = volume !== null && result !== null
   const label = volume?.label ? `${volume.label} (${volume.driveLetter})` : volume?.driveLetter ?? ''
@@ -156,10 +177,17 @@ export function LockFailureDialog({
               ? `Force lock ${label}?`
               : confirmingClose
                 ? `Request close for ${selectedTargets.length} app(s)?`
-                : `Unable to lock ${label}`}
+                : readyToLock
+                  ? `Volume ${label} is ready`
+                  : `Unable to lock ${label}`}
           </DialogTitle>
           <DialogContent>
-            {confirmingForce ? (
+            {readyToLock ? (
+              <Body1>
+                All previously detected handles on {label} have been cleared. Would you like to lock
+                the volume now?
+              </Body1>
+            ) : confirmingForce ? (
               <Body1>
                 Windows will attempt to dismount this volume even if applications are using it. Open
                 files may become inaccessible, unsaved data may be lost, and ongoing writes or
@@ -185,7 +213,9 @@ export function LockFailureDialog({
                 <Body1>{result?.message}</Body1>
                 {result?.rawCodeHex && (
                   <div style={{ marginTop: 4 }}>
-                    <Caption1>Code: {result.rawCodeHex}</Caption1>
+                    <Caption1>
+                      Code: <CopyableCode value={result.rawCodeHex} />
+                    </Caption1>
                   </div>
                 )}
 
@@ -283,7 +313,21 @@ export function LockFailureDialog({
               flexWrap: 'wrap',
             }}
           >
-            {confirmingForce ? (
+            {readyToLock ? (
+              <>
+                <Button appearance="secondary" onClick={onCancel} disabled={submitting}>
+                  Cancel
+                </Button>
+                <Button
+                  appearance="primary"
+                  autoFocus
+                  disabled={submitting}
+                  onClick={() => volume && onRetry(volume.volumeId)}
+                >
+                  Lock Now
+                </Button>
+              </>
+            ) : confirmingForce ? (
               <>
                 <Button
                   appearance="secondary"

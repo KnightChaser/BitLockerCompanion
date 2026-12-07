@@ -137,3 +137,15 @@
   - Updated `main.go` with `--diag-scan` worker mode.
 - **Tests:** `go test -v ./internal/diagnostics/...` passed (7/7 tests): `TestNativeScannerControlledFileAndDirectoryOwners` observed controlled `sample.txt` (`file`), root dir (`directory`), and `.git` (`directory`) handles in `367ms` (`status=partial`, `owners=132`, `skipped=211` protected/inaccessible processes), with zero false matches on `Z:\`. `go build -tags production` passed.
 - **Next Task:** Incremental Task 05 — Diagnostic UI and rescan integration.
+
+## Incremental Task 05 — Diagnostic UI and rescan integration (2026-12-07)
+- **Status:** COMPLETE
+- **Decisions:**
+  - Exposed `ScanVolumeDiagnostics(volumeID, mountPoint)` on `AppService` (audited by `TestAppServiceMethodAllowlist`) and wired `IsolatedNativeProvider{Fallback: BaselineProvider{}}` in `main.go`.
+  - Upgraded `LockFailureDialog.tsx` to display scan coverage status, grouped owners (`imageName`, `PID`) with expandable paths (`+N more path(s)`), `Rescan`, `Retry`, `Cancel`, and `Force Lock…`.
+  - Added generation-guarded `runDiagnostics` in `App.tsx` so stale scan responses never overwrite a newer selection or closed dialog.
+- **Changes:**
+  - Updated `internal/app/service.go`, `internal/app/security_audit_test.go`, `main.go`.
+  - Updated `frontend/src/api/client.ts`, `frontend/src/components/LockFailureDialog.tsx`, `frontend/src/App.tsx`, and regenerated `frontend/src/bindings/`.
+- **Tests:** `go test -v ./internal/app/... ./internal/volume/... ./internal/tray/... ./internal/lifecycle/...` passed; `npm test` (4/4) and `npm run build` passed; `go build -tags production` passed.
+- **Next Task:** Incremental Task 06 — Selected-app graceful closure.

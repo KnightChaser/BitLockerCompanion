@@ -46,7 +46,9 @@ func main() {
 
 	volSvc := volume.NewService(adapter)
 	volSvc.SetProcessFinder(wmi.WindowsProcessFinder{})
-	appSvc := app.NewAppService(volSvc)
+	appSvc := app.NewAppServiceWithDiagnostics(volSvc, diagnostics.IsolatedNativeProvider{
+		Fallback: diagnostics.BaselineProvider{},
+	})
 
 	wailsApp := application.New(application.Options{
 		Name:        "BitLocker Companion",

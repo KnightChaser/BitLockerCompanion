@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/KnightChaser/BitLockerCompanion/internal/diagnostics"
 	"github.com/KnightChaser/BitLockerCompanion/internal/volume"
 )
 
@@ -20,6 +21,7 @@ type Preferences struct {
 // AppService exposes the narrow, allowlisted Wails v3 bindings to the frontend.
 type AppService struct {
 	svc      *volume.Service
+	diag     diagnostics.Provider
 	mu       sync.RWMutex
 	prefs    Preferences
 	prefPath string
@@ -29,6 +31,13 @@ type AppService struct {
 func NewAppService(svc *volume.Service) *AppService {
 	p := defaultPreferencesPath()
 	return newAppServiceWithPath(svc, p)
+}
+
+// NewAppServiceWithDiagnostics creates an AppService with a configured diagnostic provider.
+func NewAppServiceWithDiagnostics(svc *volume.Service, diag diagnostics.Provider) *AppService {
+	a := NewAppService(svc)
+	a.diag = diag
+	return a
 }
 
 func newAppServiceWithPath(svc *volume.Service, prefPath string) *AppService {
@@ -72,6 +81,17 @@ func (a *AppService) ForceLockVolume(volumeID string, consentToken string) volum
 // CancelForceLock discards any pending Force Lock consent token for volumeID.
 func (a *AppService) CancelForceLock(volumeID string) {
 	a.svc.CancelForceLock(volumeID)
+}
+
+// ScanVolumeDiagnostics runs a bounded read-only diagnostic scan for the given volume.
+func (a *AppService) ScanVolumeDiagnostics(volumeID string, mountPoint string) diagnostics.DiagnosticReport {
+	p := a.diag
+	if p == nil {
+		p = diagnostics.UnavailableProvider{}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return p.ScanVolume(ctx, volumeID, mountPoint)
 }
 
 // UnlockWithPassphrase unlocks an eligible locked data volume using a user-entered passphrase.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Body1,
   Button,
@@ -18,6 +18,7 @@ import {
 } from '@fluentui/react-components'
 import { ArrowClockwiseRegular, DismissRegular } from '@fluentui/react-icons'
 import { Events } from '@wailsio/runtime'
+import type { DiagnosticReport } from './bindings/github.com/KnightChaser/BitLockerCompanion/internal/diagnostics/models'
 import type {
   BlockingProcess,
   OperationResult,
@@ -81,6 +82,9 @@ export default function App() {
     volume: VolumeSnapshot
     result: OperationResult
   } | null>(null)
+  const [diagReport, setDiagReport] = useState<DiagnosticReport | null>(null)
+  const [diagScanning, setDiagScanning] = useState(false)
+  const scanGenRef = useRef(0)
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system')
   const [systemDark, setSystemDark] = useState(() =>
     window.matchMedia('(prefers-color-scheme: dark)').matches,
@@ -162,6 +166,26 @@ export default function App() {
     }
   }
 
+  const runDiagnostics = useCallback(async (vol: VolumeSnapshot) => {
+    const gen = ++scanGenRef.current
+    setDiagScanning(true)
+    setDiagReport(null)
+    try {
+      const rep = await wailsVolumeClient.scanVolumeDiagnostics(vol.volumeId, `${vol.driveLetter}\\`)
+      if (scanGenRef.current === gen) {
+        setDiagReport(rep)
+      }
+    } catch {
+      if (scanGenRef.current === gen) {
+        setDiagReport(null)
+      }
+    } finally {
+      if (scanGenRef.current === gen) {
+        setDiagScanning(false)
+      }
+    }
+  }, [])
+
   const handleLock = async (volumeID: string) => {
     setPendingVolumeID(volumeID)
     setActionError(null)
@@ -172,12 +196,15 @@ export default function App() {
         const vol = volumes.find((v) => v.volumeId === volumeID)
         if (vol) {
           setLockFailure({ volume: vol, result: res })
+          void runDiagnostics(vol)
         } else {
           setActionError(res.message)
           setBlockingProcesses(res.blockingProcesses ?? [])
         }
       } else {
+        scanGenRef.current++
         setLockFailure(null)
+        setDiagReport(null)
       }
       await loadVolumes(true)
     } catch {
@@ -383,12 +410,22 @@ export default function App() {
         <LockFailureDialog
           volume={lockFailure?.volume ?? null}
           result={lockFailure?.result ?? null}
+          report={diagReport}
+          scanning={diagScanning}
           submitting={lockFailure !== null && pendingVolumeID === lockFailure.volume.volumeId}
           onCancel={() => {
+            scanGenRef.current++
+            setDiagScanning(false)
+            setDiagReport(null)
             if (lockFailure) {
               void wailsVolumeClient.cancelForceLock(lockFailure.volume.volumeId)
             }
             setLockFailure(null)
+          }}
+          onRescan={() => {
+            if (lockFailure) {
+              void runDiagnostics(lockFailure.volume)
+            }
           }}
           onRetry={(id) => void handleLock(id)}
           onForceLock={(id, token) => void handleForceLock(id, token)}

@@ -12,6 +12,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as diagnostics$0 from "../diagnostics/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as volume$0 from "../volume/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -71,6 +74,15 @@ export function RefreshVolumes(): $CancellablePromise<volume$0.VolumeSnapshot[]>
 }
 
 /**
+ * ScanVolumeDiagnostics runs a bounded read-only diagnostic scan for the given volume.
+ */
+export function ScanVolumeDiagnostics(volumeID: string, mountPoint: string): $CancellablePromise<diagnostics$0.DiagnosticReport> {
+    return $Call.ByID(4049567884, volumeID, mountPoint).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+/**
  * SetPreferences validates and persists non-secret UI preferences.
  */
 export function SetPreferences(p: $models.Preferences): $CancellablePromise<void> {
@@ -100,3 +112,4 @@ const $$createType0 = volume$0.OperationResult.createFrom;
 const $$createType1 = $models.Preferences.createFrom;
 const $$createType2 = volume$0.VolumeSnapshot.createFrom;
 const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = diagnostics$0.DiagnosticReport.createFrom;

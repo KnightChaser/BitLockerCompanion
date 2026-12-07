@@ -1,13 +1,21 @@
-# BitLocker Companion (v1.0.0)
+# BitLocker Companion
 
-An offline-only Windows 11 x64 desktop utility for discovering, inspecting, locking, and unlocking existing BitLocker-protected data volumes using native Windows WMI (`Win32_EncryptableVolume`).
+Windows provides a built-in GUI for unlocking BitLocker drives, but it does not offer a built-in graphical way to **manually lock** an unlocked BitLocker data volume without dropping to an elevated command prompt (`manage-bde -lock`). **BitLocker Companion** is a lightweight, offline-only Windows 11 x64 desktop utility built to fill that gap using native Windows WMI (`Win32_EncryptableVolume`).
+
+![Main Window](docs/images/main-window.jpg)
 
 ## Capabilities
 - **Read-Only Volume Inspection & Unlock:** Enumerates local drive-letter volumes, enforces OS-volume read-only protection, and unlocks eligible volumes via passphrase or 48-digit recovery password.
 - **Safe Lock Workflow:** Always attempts normal lock (`ForceDismount=false`) first, followed by bounded `GetLockStatus()` verification.
 - **Volume Lock Diagnostics:** On lock failure, runs an isolated headless native handle scanner (`--diag-scan`, `NtQuerySystemInformation(SystemExtendedHandleInformation)` + `GetFinalPathNameByHandleW`) with automatic fallback to a documented baseline scanner, reporting observed file/directory handles, PIDs, and coverage status.
+
+![Lock Diagnostics](docs/images/lock-diagnostics.jpg)
+
 - **Graceful App Closure:** Allows selecting eligible interactive GUI applications and requesting normal `WM_CLOSE` closure after `PID + CreationTime` revalidation (headless/CLI processes are marked manual closure required; never uses `TerminateProcess` or `RmShutdown`).
 - **Explicit One-Shot Force Lock:** Provides a separately confirmed, one-shot `ForceDismount=true` option after a failed normal lock on eligible data volumes.
+- **Native System Tray & Customization:** Quick-access tray menu (`Open BitLocker Companion`, per-drive `Lock` / `Unlock`, `Refresh`, `Exit`), system/light/dark theme, dynamic system font selection (`Consolas` default), and opt-in `Start with Windows` (`HKCU\...\Run`).
+
+![System Tray](docs/images/system-tray.jpg)
 
 ## Prerequisites
 - **OS:** Windows 11 x64
@@ -38,11 +46,7 @@ go test -v ./...
 go build -tags production -ldflags "-s -w -H windowsgui" -o build/BitLockerCompanion.exe .
 ```
 
-## Release Artifact
-- **Executable:** `build/BitLockerCompanion.exe` (unsigned; Windows SmartScreen may display an unrecognized-app warning)
-- **SHA-256:** `74AA5F5CA6075C7C67BC6781B638B08AB2216B93346DCF666572C35EE15B9E5A`
-
 ## Usage & Limitations
 - **Read-Only OS Volume:** The running OS volume is always read-only.
 - **No Destructive/Policy Actions:** Does not create, encrypt, decrypt, format, or alter key protectors or Group Policy.
-- **Offline-Only:** Zero application-initiated network traffic; see [docs/SECURITY.md](docs/SECURITY.md) for CSP, WebView2 hardening, and pending live network/disposable-volume verification notes.
+- **Offline-Only:** Zero application-initiated network traffic; see [docs/SECURITY.md](docs/SECURITY.md) for CSP, WebView2 hardening, and verification notes.

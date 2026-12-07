@@ -40,3 +40,17 @@
 - **Tests:** `go test -v ./internal/volume/...` passed (12/12 tests); `go test -v ./internal/wmi/...` passed; `go build -o build/BitLockerCompanion.exe .` passed.
 - **Blockers / Unverified:** Live Lock/Unlock against an encrypted disposable VHDX was not executed (requires human-authorized disposable target and elevation).
 - **Next Task:** Task 04 — Fluent main window and authentication dialogs.
+
+## Task 04 — Fluent main window and authentication dialogs (2026-12-07)
+- **Status:** COMPLETE
+- **Decisions:**
+  - Exposed narrow `AppService` Wails v3 bindings (`ListVolumes`, `RefreshVolumes`, `LockVolume`, `UnlockWithPassphrase`, `UnlockWithRecoveryPassword`, `GetPreferences`, `SetPreferences`) and generated TypeScript bindings via `wails3 generate bindings`.
+  - Installed `@wailsio/runtime@3.1.0` in `frontend/` (required by Wails v3 generated bindings).
+  - Centralized English UI strings in `frontend/src/strings.ts`, implemented Fluent UI v9 `VolumeCard` (with expandable details and OS `Read-only` badge) and `UnlockDialog` (masked input, credential mode selector, recovery format validation, and automatic secret clearing).
+  - Used Node's built-in `node:test` (`--experimental-strip-types`) for frontend unit tests without adding extra test framework dependencies.
+- **Changes:**
+  - Created `internal/app/service.go`, `internal/app/service_test.go`, updated `main.go`.
+  - Generated `frontend/src/bindings/` and created `frontend/src/strings.ts`, `frontend/src/api/client.ts`, `frontend/src/utils/volumeFormat.ts`, `frontend/src/utils/volumeFormat.test.mjs`, `frontend/src/components/VolumeCard.tsx`, `frontend/src/components/UnlockDialog.tsx`, updated `frontend/src/App.tsx` and `frontend/package.json` / `frontend/package-lock.json`.
+- **Tests:** `go test -v ./internal/app/...` passed; `npm test` passed (4/4); `npm run build` passed; `go build -o build/BitLockerCompanion.exe .` passed.
+- **Blockers / Unverified:** Interactive GUI rendering and DPI scaling (100/125/150/200%) were not visually inspected in this headless session.
+- **Next Task:** Task 05 — Native tray and application lifecycle.

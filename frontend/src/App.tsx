@@ -2,7 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Body1,
   Button,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
   Dropdown,
+  Field,
   FluentProvider,
   MessageBar,
   MessageBarActions,
@@ -16,7 +23,7 @@ import {
   webDarkTheme,
   webLightTheme,
 } from '@fluentui/react-components'
-import { ArrowClockwiseRegular, DismissRegular } from '@fluentui/react-icons'
+import { ArrowClockwiseRegular, DismissRegular, SettingsRegular } from '@fluentui/react-icons'
 import { Events } from '@wailsio/runtime'
 import type {
   CloseResult,
@@ -100,6 +107,7 @@ export default function App() {
   const scanGenRef = useRef(0)
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system')
   const [fontChoice, setFontChoice] = useState<FontChoice>('consolas')
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [systemDark, setSystemDark] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return true
     return !window.matchMedia('(prefers-color-scheme: light)').matches
@@ -311,12 +319,12 @@ export default function App() {
   return (
     <FluentProvider
       theme={activeTheme}
-      className={styles.root}
       style={{
         fontFamily: activeFontStack,
         ['--fontFamilyBase' as string]: activeFontStack,
       }}
     >
+      <div className={styles.root}>
       <div className={styles.container}>
         <header className={styles.header}>
           <div>
@@ -326,43 +334,13 @@ export default function App() {
             </div>
           </div>
           <div className={styles.headerActions}>
-            <Dropdown
-              aria-label="Font"
-              style={{ minWidth: 130 }}
-              value={
-                fontChoice === 'consolas'
-                  ? 'Consolas'
-                  : fontChoice === 'segoe'
-                    ? 'Segoe UI'
-                    : 'Cascadia Code'
-              }
-              selectedOptions={[fontChoice]}
-              onOptionSelect={(_, data) =>
-                void handleFontChange((data.optionValue as FontChoice) || 'consolas')
-              }
-            >
-              <Option value="consolas">Consolas</Option>
-              <Option value="segoe">Segoe UI</Option>
-              <Option value="cascadia">Cascadia Code</Option>
-            </Dropdown>
-            <Dropdown
-              aria-label={STRINGS.themeLabel}
-              value={
-                themeChoice === 'system'
-                  ? STRINGS.themeSystem
-                  : themeChoice === 'light'
-                    ? STRINGS.themeLight
-                    : STRINGS.themeDark
-              }
-              selectedOptions={[themeChoice]}
-              onOptionSelect={(_, data) =>
-                void handleThemeChange((data.optionValue as ThemeChoice) || 'system')
-              }
-            >
-              <Option value="system">{STRINGS.themeSystem}</Option>
-              <Option value="light">{STRINGS.themeLight}</Option>
-              <Option value="dark">{STRINGS.themeDark}</Option>
-            </Dropdown>
+            <Button
+              appearance="subtle"
+              icon={<SettingsRegular />}
+              aria-label="Settings"
+              title="Settings"
+              onClick={() => setSettingsOpen(true)}
+            />
             <Button
               appearance="secondary"
               icon={<ArrowClockwiseRegular />}
@@ -504,6 +482,61 @@ export default function App() {
           onRetry={(id) => void handleLock(id)}
           onForceLock={(id, token) => void handleForceLock(id, token)}
         />
+        <Dialog open={settingsOpen} onOpenChange={(_, data) => setSettingsOpen(data.open)}>
+          <DialogSurface style={{ maxWidth: 380, width: '90vw' }}>
+            <DialogBody>
+              <DialogTitle>Settings</DialogTitle>
+              <DialogContent style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <Field label="Font">
+                  <Dropdown
+                    aria-label="Font"
+                    value={
+                      fontChoice === 'consolas'
+                        ? 'Consolas'
+                        : fontChoice === 'segoe'
+                          ? 'Segoe UI'
+                          : 'Cascadia Code'
+                    }
+                    selectedOptions={[fontChoice]}
+                    onOptionSelect={(_, data) =>
+                      void handleFontChange((data.optionValue as FontChoice) || 'consolas')
+                    }
+                  >
+                    <Option value="consolas">Consolas</Option>
+                    <Option value="segoe">Segoe UI</Option>
+                    <Option value="cascadia">Cascadia Code</Option>
+                  </Dropdown>
+                </Field>
+                <Field label={STRINGS.themeLabel}>
+                  <Dropdown
+                    aria-label={STRINGS.themeLabel}
+                    value={
+                      themeChoice === 'system'
+                        ? STRINGS.themeSystem
+                        : themeChoice === 'light'
+                          ? STRINGS.themeLight
+                          : STRINGS.themeDark
+                    }
+                    selectedOptions={[themeChoice]}
+                    onOptionSelect={(_, data) =>
+                      void handleThemeChange((data.optionValue as ThemeChoice) || 'system')
+                    }
+                  >
+                    <Option value="system">{STRINGS.themeSystem}</Option>
+                    <Option value="light">{STRINGS.themeLight}</Option>
+                    <Option value="dark">{STRINGS.themeDark}</Option>
+                  </Dropdown>
+                </Field>
+              </DialogContent>
+              <DialogActions>
+                <Button appearance="primary" onClick={() => setSettingsOpen(false)}>
+                  Close
+                </Button>
+              </DialogActions>
+            </DialogBody>
+          </DialogSurface>
+        </Dialog>
+      </div>
       </div>
     </FluentProvider>
   )

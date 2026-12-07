@@ -23,6 +23,8 @@ export interface VolumeClient {
   getPreferences(): Promise<Preferences>
   setPreferences(p: Preferences): Promise<void>
   listSystemFonts(): Promise<string[]>
+  getStartupEnabled(): Promise<boolean>
+  setStartupEnabled(enabled: boolean): Promise<void>
 }
 
 export const wailsVolumeClient: VolumeClient = {
@@ -40,4 +42,6 @@ export const wailsVolumeClient: VolumeClient = {
   getPreferences: () => AppService.GetPreferences(),
   setPreferences: (p) => AppService.SetPreferences(p),
   listSystemFonts: () => AppService.ListSystemFonts(),
+  getStartupEnabled: () => AppService.GetStartupEnabled(),
+  setStartupEnabled: (enabled) => AppService.SetStartupEnabled(enabled),
 }

@@ -47,6 +47,13 @@ export function GetPreferences(): $CancellablePromise<$models.Preferences> {
 }
 
 /**
+ * GetStartupEnabled reports whether BitLocker Companion is registered in HKCU\...\Run.
+ */
+export function GetStartupEnabled(): $CancellablePromise<boolean> {
+    return $Call.ByID(3390636699);
+}
+
+/**
  * ListSystemFonts returns a sorted list of installed Windows font family names.
  */
 export function ListSystemFonts(): $CancellablePromise<string[]> {
@@ -106,6 +113,13 @@ export function ScanVolumeDiagnostics(volumeID: string, mountPoint: string): $Ca
  */
 export function SetPreferences(p: $models.Preferences): $CancellablePromise<void> {
     return $Call.ByID(1946859437, p);
+}
+
+/**
+ * SetStartupEnabled registers or removes BitLocker Companion from HKCU\...\Run.
+ */
+export function SetStartupEnabled(enabled: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3193275479, enabled);
 }
 
 /**

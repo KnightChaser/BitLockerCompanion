@@ -123,6 +123,16 @@ func (a *AppService) ListSystemFonts() []string {
 	return listInstalledFonts()
 }
 
+// GetStartupEnabled reports whether BitLocker Companion is registered in HKCU\...\Run.
+func (a *AppService) GetStartupEnabled() bool {
+	return getStartupEnabled()
+}
+
+// SetStartupEnabled registers or removes BitLocker Companion from HKCU\...\Run.
+func (a *AppService) SetStartupEnabled(enabled bool) error {
+	return setStartupEnabled(enabled)
+}
+
 // GetPreferences returns the current non-secret UI preferences.
 func (a *AppService) GetPreferences() Preferences {
 	a.mu.RLock()

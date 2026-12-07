@@ -22,6 +22,8 @@ func TestAppServiceMethodAllowlist(t *testing.T) {
 		"GetPreferences":             true,
 		"SetPreferences":             true,
 		"ListSystemFonts":            true,
+		"GetStartupEnabled":          true,
+		"SetStartupEnabled":          true,
 	}
 
 	typ := reflect.TypeOf(&AppService{})

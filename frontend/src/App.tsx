@@ -17,6 +17,7 @@ import {
   Option,
   Spinner,
   Subtitle1,
+  Switch,
   Title2,
   makeStyles,
   tokens,
@@ -101,6 +102,7 @@ export default function App() {
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system')
   const [fontChoice, setFontChoice] = useState<string>('Consolas')
   const [systemFonts, setSystemFonts] = useState<string[]>(['Consolas'])
+  const [startupEnabled, setStartupEnabled] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [systemDark, setSystemDark] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return true
@@ -151,6 +153,10 @@ export default function App() {
           setSystemFonts(fonts)
         }
       })
+      .catch(() => {})
+    void wailsVolumeClient
+      .getStartupEnabled()
+      .then((enabled) => setStartupEnabled(Boolean(enabled)))
       .catch(() => {})
     void loadVolumes(false)
   }, [loadVolumes])
@@ -524,6 +530,22 @@ export default function App() {
                     <Option value="light">{STRINGS.themeLight}</Option>
                     <Option value="dark">{STRINGS.themeDark}</Option>
                   </Dropdown>
+                </Field>
+                <Field
+                  label="Startup"
+                  hint="Windows will prompt UAC at sign-in when starting elevated."
+                >
+                  <Switch
+                    label="Start with Windows"
+                    checked={startupEnabled}
+                    onChange={(_, data) => {
+                      const next = Boolean(data.checked)
+                      setStartupEnabled(next)
+                      void wailsVolumeClient.setStartupEnabled(next).catch(() => {
+                        setStartupEnabled(!next)
+                      })
+                    }}
+                  />
                 </Field>
               </DialogContent>
               <DialogActions>

@@ -369,21 +369,22 @@ func populateProtectorTypes(obj *ole.IDispatch, snap *volume.VolumeSnapshot) {
 	}
 	defer idsVar.Clear()
 
-	if idsVar.VT == ole.VT_NULL || idsVar.VT == ole.VT_EMPTY {
+	if idsVar.VT == ole.VT_NULL || idsVar.VT == ole.VT_EMPTY || idsVar.VT&ole.VT_ARRAY == 0 {
 		return
 	}
 	arr := idsVar.ToArray()
 	if arr == nil {
 		return
 	}
-	ids := arr.ToStringArray()
-	if len(ids) == 0 {
+	vals := arr.ToValueArray()
+	if len(vals) == 0 {
 		return
 	}
 
-	seen := make(map[volume.KeyProtectorType]bool, len(ids))
-	for _, id := range ids {
-		if id == "" {
+	seen := make(map[volume.KeyProtectorType]bool, len(vals))
+	for _, v := range vals {
+		id, ok := v.(string)
+		if !ok || id == "" {
 			continue
 		}
 		tOut, ok := execWMIMethodWithParams(obj, "GetKeyProtectorType", map[string]interface{}{"VolumeKeyProtectorID": id}, snap)

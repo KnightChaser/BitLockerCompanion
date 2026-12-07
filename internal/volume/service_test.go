@@ -89,6 +89,15 @@ func TestServiceBusyAndInvalidCredentialNeverLeakSecret(t *testing.T) {
 		t.Fatalf("busy category = %q, want %q", busyRes.Category, ResultVolumeBusy)
 	}
 
+	// Verify 0x80070005 (E_ACCESSDENIED from Lock when files are open) maps to ResultVolumeBusy with guidance.
+	fp.OnLock = func(ctx context.Context, volumeID string) ProviderCallResult {
+		return ProviderCallResult{ReturnCode: 0x80070005}
+	}
+	openFilesRes := svc.LockVolume(context.Background(), "vol-1")
+	if openFilesRes.Category != ResultVolumeBusy || !strings.Contains(openFilesRes.Message, "close open files") {
+		t.Fatalf("0x80070005 lock result = %+v, want ResultVolumeBusy with close-open-files guidance", openFilesRes)
+	}
+
 	badPass := "  synth-secret  "
 	credRes := svc.UnlockWithPassphrase(context.Background(), "vol-2", badPass)
 	if credRes.Category != ResultInvalidCredential {

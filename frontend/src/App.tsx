@@ -5,6 +5,7 @@ import {
   Dropdown,
   FluentProvider,
   MessageBar,
+  MessageBarActions,
   MessageBarBody,
   Option,
   Spinner,
@@ -15,7 +16,7 @@ import {
   webDarkTheme,
   webLightTheme,
 } from '@fluentui/react-components'
-import { ArrowClockwiseRegular } from '@fluentui/react-icons'
+import { ArrowClockwiseRegular, DismissRegular } from '@fluentui/react-icons'
 import { Events } from '@wailsio/runtime'
 import type { VolumeSnapshot } from './bindings/github.com/KnightChaser/BitLockerCompanion/internal/volume/models'
 import { wailsVolumeClient } from './api/client'
@@ -66,7 +67,8 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [pendingVolumeID, setPendingVolumeID] = useState<string | null>(null)
-  const [errorBanner, setErrorBanner] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [unlockTarget, setUnlockTarget] = useState<VolumeSnapshot | null>(null)
   const [unlockError, setUnlockError] = useState<string | null>(null)
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system')
@@ -89,9 +91,9 @@ export default function App() {
         ? await wailsVolumeClient.refreshVolumes()
         : await wailsVolumeClient.listVolumes()
       setVolumes(list ?? [])
-      setErrorBanner(null)
+      setLoadError(null)
     } catch {
-      setErrorBanner(`${STRINGS.unavailable}. ${STRINGS.retryGuidance}`)
+      setLoadError(`${STRINGS.unavailable}. ${STRINGS.retryGuidance}`)
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -152,13 +154,15 @@ export default function App() {
 
   const handleLock = async (volumeID: string) => {
     setPendingVolumeID(volumeID)
-    setErrorBanner(null)
+    setActionError(null)
     try {
       const res = await wailsVolumeClient.lockVolume(volumeID)
       if (res.category !== 'success' && res.category !== 'already_in_target_state') {
-        setErrorBanner(res.message)
+        setActionError(res.message)
       }
       await loadVolumes(true)
+    } catch {
+      setActionError(`${STRINGS.unavailable}. ${STRINGS.retryGuidance}`)
     } finally {
       setPendingVolumeID(null)
     }
@@ -236,9 +240,25 @@ export default function App() {
           </div>
         </header>
 
-        {errorBanner && (
+        {loadError && (
           <MessageBar intent="error">
-            <MessageBarBody>{errorBanner}</MessageBarBody>
+            <MessageBarBody>{loadError}</MessageBarBody>
+          </MessageBar>
+        )}
+
+        {actionError && (
+          <MessageBar intent="error">
+            <MessageBarBody>{actionError}</MessageBarBody>
+            <MessageBarActions
+              containerAction={
+                <Button
+                  appearance="transparent"
+                  aria-label="Dismiss"
+                  icon={<DismissRegular />}
+                  onClick={() => setActionError(null)}
+                />
+              }
+            />
           </MessageBar>
         )}
 

@@ -43,7 +43,9 @@ func MapWMIReturnCode(code uint32) (ResultCategory, string) {
 		return ResultInvalidCredential, "Authentication failed; verify the credential and try again"
 	case 0x80310033, 0x80310034: // FVE_E_NO_PROTECTORS_TO_LOCK / unsupported protector
 		return ResultUnsupportedProtector, "No compatible key protector is available for this operation"
-	case 0x80070005, 0x80041003: // E_ACCESSDENIED / WBEM_E_ACCESS_DENIED
+	case 0x80070005: // E_ACCESSDENIED (often returned by Lock when files are open and ForceDismount=false)
+		return ResultVolumeBusy, "Cannot lock volume (0x80070005): close open files or applications using this drive and try again, or verify administrator privileges"
+	case 0x80041003: // WBEM_E_ACCESS_DENIED
 		return ResultAccessDenied, "Access denied; administrator privileges are required"
 	case 0x80310008: // FVE_E_NOT_ACTIVATED
 		return ResultNotEligible, "BitLocker is not active on this volume"
